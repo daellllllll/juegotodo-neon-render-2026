@@ -45,7 +45,9 @@ export default function Home() {
       </section>
 
       {/* 3. Ofertas al final */}
-      <FeaturedOffersSection />
+      <div style={{ maxWidth: '1140px', margin: '0 auto 2rem', padding: '0 1.5rem' }}>
+        <FeaturedOffersSection />
+      </div>
     </main>
   );
 }
