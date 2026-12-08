@@ -9,8 +9,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UsuarioAdminResponseDTO {
     
-    private Long idUsuario;
-    private String nombreUsuario;
-    private String correo;
+    private Long id;
+    private String nombre;
+    private String email;
     private String rol;
 }

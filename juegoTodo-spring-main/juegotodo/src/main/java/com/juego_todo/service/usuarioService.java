@@ -265,7 +265,7 @@ public class usuarioService {
         }
         String rolNormalizado = rol.trim().toUpperCase(Locale.ROOT);
         if (!ROLES_VALIDOS.contains(rolNormalizado)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rol inválido. Permitidos: ADMIN, USER"); // <-- Solo borra "VENDEDOR, " aquí
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rol inválido. Permitidos: ADMIN, USER");
         }
         return rolNormalizado;
     }
