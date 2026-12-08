@@ -63,9 +63,13 @@ Abre **Ofertas** para ver los videojuegos que el equipo administrador marcó com
 
 **Captura 7. Catálogo de ofertas.** Debe mostrar al menos una oferta cargada desde el backend.
 
+## Enviar un mensaje de contacto
+
+En **Contacto**, escribe tu nombre, correo y consulta. Selecciona **Enviar mensaje**. La confirmación aparece cuando el servidor guarda la consulta.
+
 ## Administración del catálogo
 
-El panel `/admin` está disponible solo para una cuenta con rol `ADMIN`. Las cuentas recién registradas son `USER`; un responsable debe promover la cuenta autorizada en la base de datos antes de usar el panel.
+El panel `/admin` requiere una cuenta con rol `ADMIN`. En **Iniciar sesión**, selecciona **Crear cuenta admin**, ingresa la clave maestra del equipo y crea tu cuenta. Después inicia sesión con el correo y la contraseña que elegiste.
 
 1. Inicia sesión con la cuenta administradora.
 2. Abre **Administrador** desde el menú.
@@ -73,7 +77,8 @@ El panel `/admin` está disponible solo para una cuenta con rol `ADMIN`. Las cue
 4. Completa el nombre, categoría, precio, descripción e imagen. Agrega el enlace a la tienda oficial si está disponible y marca la opción de oferta cuando corresponda.
 5. Guarda los cambios. Juegotodo vuelve a consultar el catálogo del servidor.
 6. Selecciona **Eliminar** y confirma para borrar un producto.
-7. Cierra sesión para salir del panel.
+7. En **Mensajes de contacto**, selecciona **Ver mensajes** para leer las consultas guardadas.
+8. Cierra sesión para salir del panel.
 
 La API también valida el rol `ADMIN`. Modificar la interfaz desde el navegador no otorga permisos de administración.
 

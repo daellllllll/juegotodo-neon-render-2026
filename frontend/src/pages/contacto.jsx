@@ -1,21 +1,49 @@
 import React, { useState } from 'react';
 import { Container } from 'react-bootstrap';
+import { apiRequest } from '../api/client';
 import Text from '../components/atoms/Text';
 import ContactForm from '../components/organisms/ContactForm';
 import '../styles/contacto.css';
 
+const formularioVacio = { nombre: '', email: '', mensaje: '' };
+
 function Contacto() {
-    const [formulario, setFormulario] = useState({ nombre: '', email: '', mensaje: '' });
+    const [formulario, setFormulario] = useState(formularioVacio);
     const [enviado, setEnviado] = useState(false);
+    const [enviando, setEnviando] = useState(false);
+    const [error, setError] = useState('');
 
     const handleChange = (e) => {
+        setEnviado(false);
+        setError('');
         setFormulario({ ...formulario, [e.target.name]: e.target.value });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        setEnviado(true);
-        setFormulario({ nombre: '', email: '', mensaje: '' });
+        setEnviado(false);
+        setError('');
+        const nombre = formulario.nombre.trim();
+        const email = formulario.email.trim();
+        const mensaje = formulario.mensaje.trim();
+        if (!nombre || !email || !mensaje) {
+            setError('Completa tu nombre, correo y mensaje.');
+            return;
+        }
+
+        setEnviando(true);
+        try {
+            await apiRequest('/api/contacto', {
+                method: 'POST',
+                body: JSON.stringify({ nombre, email, mensaje }),
+            });
+            setEnviado(true);
+            setFormulario(formularioVacio);
+        } catch (errorApi) {
+            setError(errorApi.message || 'No se pudo enviar el mensaje. Intenta de nuevo.');
+        } finally {
+            setEnviando(false);
+        }
     };
 
     return (
@@ -33,10 +61,12 @@ function Contacto() {
                 </div>
             )}
 
-            <ContactForm 
+            {error && <p className="alert alert-danger" role="alert">{error}</p>}
+            <ContactForm
                 formulario={formulario}
                 onChange={handleChange}
                 onSubmit={handleSubmit}
+                enviando={enviando}
             />
         </Container>
     );

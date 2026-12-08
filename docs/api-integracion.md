@@ -21,12 +21,13 @@ El frontend define su URL mediante `VITE_API_URL`. El backend limita CORS a los 
 | `usuarios` | id, nombre, correo, contraseña BCrypt y rol | Puede guardar favoritos. |
 | `favoritos` | id, usuario, producto y fecha | Cada favorito pertenece al usuario autenticado. |
 | `refresh_tokens` | usuario, hash JTI, expiración y revocación | Permite rotar y cerrar sesiones. |
+| `mensajes_contacto` | id, nombre, correo, texto y fecha | Guarda las consultas para el panel administrativo. |
 
 Si la tabla de productos parte vacía, Spring carga 55 videojuegos de ejemplo y sus cinco categorías iniciales.
 
 ## Endpoints
 
-`USER` es el rol asignado al registrarse. `ADMIN` requiere una promoción hecha desde la base de datos. El frontend nunca envía un rol para obtener privilegios.
+`USER` se asigna en el registro normal. El registro de administrador exige la clave configurada en el backend y asigna `ADMIN` en el servidor. Un administrador autenticado también puede gestionar usuarios mediante la API.
 
 | Método | Ruta | Acceso | Respuesta principal |
 | --- | --- | --- | --- |
@@ -45,13 +46,20 @@ Si la tabla de productos parte vacía, Spring carga 55 videojuegos de ejemplo y 
 | PUT | `/api/categorias/{id}` | ADMIN | `200` categoría actualizada |
 | DELETE | `/api/categorias/{id}` | ADMIN | `204` |
 | POST | `/api/usuarios/registro` | Público | `201` perfil y JWT de acceso; cookie HttpOnly |
+| POST | `/api/usuarios/validar-clave-admin` | Clave maestra | `204` si coincide; `403` incorrecta; `503` sin configuración |
+| POST | `/api/usuarios/registro-admin` | Clave maestra | `201` perfil ADMIN; la cuenta inicia sesión después en `/login` |
 | POST | `/api/usuarios/login` | Público | `200` perfil y JWT de acceso; cookie HttpOnly |
 | POST | `/api/usuarios/renovar` | Cookie HttpOnly | `200` nuevo JWT; rota el refresh token |
 | POST | `/api/usuarios/logout` | Cookie HttpOnly | `204`; revoca sesión y elimina cookie |
 | GET | `/api/usuarios/me` | USER o ADMIN | `200` perfil de la sesión |
 | GET | `/api/usuarios` | ADMIN | `200` lista de perfiles sin contraseñas |
 | GET | `/api/usuarios/{id}` | Propio usuario o ADMIN | `200`, `403` para otra cuenta |
+| POST | `/api/usuarios/admin` | ADMIN | `201` cuenta creada |
+| PUT | `/api/usuarios/{id}` | ADMIN | `200` cuenta actualizada |
+| PATCH | `/api/usuarios/{id}/rol` | ADMIN | `200` rol actualizado |
 | DELETE | `/api/usuarios/{id}` | ADMIN | `204` |
+| POST | `/api/contacto` | Público | `201` mensaje guardado |
+| GET | `/api/contacto` | ADMIN | `200` mensajes del más reciente al más antiguo |
 | GET | `/api/favoritos` | USER o ADMIN | `200` favoritos de la sesión |
 | POST | `/api/favoritos` | USER o ADMIN | `201` favorito creado |
 | DELETE | `/api/favoritos/producto/{idProducto}` | USER o ADMIN | `204` favorito eliminado |
@@ -76,6 +84,10 @@ Login:
   "contrasena": "una-clave-segura"
 }
 ```
+
+Para validar la clave admin, el cuerpo lleva `claveMaestra`. Para crear la cuenta, agrega `nombre`, `correo` y `password`. El backend verifica la clave en ambas solicitudes.
+
+El formulario de contacto envía `nombre`, `email` y `mensaje`. La API valida el correo y limita el mensaje a 2000 caracteres.
 
 Crear producto:
 

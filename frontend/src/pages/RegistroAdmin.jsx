@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import '../styles/registroAdmin.css';
 
 export default function RegistroAdmin() {
+  const navigate = useNavigate();
   const [autorizado, setAutorizado] = useState(false);
   const [claveMaestra, setClaveMaestra] = useState('');
   const [form, setForm] = useState({
@@ -12,7 +13,6 @@ export default function RegistroAdmin() {
     password: '',
   });
   const [error, setError] = useState('');
-  const [exito, setExito] = useState('');
   const [cargando, setCargando] = useState(false);
 
   const handleValidarAcceso = async (e) => {
@@ -45,10 +45,9 @@ export default function RegistroAdmin() {
   const handleCrearAdmin = async (e) => {
     e.preventDefault();
     setError('');
-    setExito('');
 
-    if (!form.nombre.trim() || !form.correo.trim() || form.password.length < 6) {
-      setError('Completa todos los campos (contraseña mínimo 6 caracteres).');
+    if (!form.nombre.trim() || !form.correo.trim() || form.password.length < 8) {
+      setError('Completa todos los campos con una contraseña de al menos 8 caracteres.');
       return;
     }
 
@@ -57,19 +56,21 @@ export default function RegistroAdmin() {
       await apiRequest('/api/usuarios/registro-admin', {
         method: 'POST',
         body: JSON.stringify({
-          ...form,
+          nombre: form.nombre.trim(),
+          correo: form.correo.trim(),
+          password: form.password,
           claveMaestra,
         }),
       });
 
-      setExito('Administrador creado. Entrando al panel...');
-      setTimeout(() => {
-        window.location.href = '/admin';
-      }, 1000);
+      navigate('/login', {
+        replace: true,
+        state: { cuentaAdminCreada: true, correo: form.correo.trim(), from: { pathname: '/admin' } },
+      });
     } catch (err) {
       if (err.status === 403) {
         setAutorizado(false);
-        setError('La autorización no es válida o expiró.');
+        setError('La clave maestra ya no es válida.');
       } else if (err.status === 409) {
         setError('Ese correo ya está registrado.');
       } else {
@@ -104,6 +105,8 @@ export default function RegistroAdmin() {
                   value={claveMaestra}
                   onChange={(e) => setClaveMaestra(e.target.value)}
                   placeholder="••••••••••••"
+                  autoComplete="off"
+                  maxLength={256}
                   autoFocus
                   required
                 />
@@ -122,9 +125,7 @@ export default function RegistroAdmin() {
             </p>
 
             {error && <div className="alert alert-danger py-2">{error}</div>}
-            {exito && <div className="alert alert-success py-2">{exito}</div>}
-
-            <form onSubmit={handleCrearAdmin} noValidate>
+            <form onSubmit={handleCrearAdmin}>
               <div className="admin-setup-group">
                 <label className="admin-setup-label" htmlFor="adminNombre">
                   Nombre
@@ -136,6 +137,8 @@ export default function RegistroAdmin() {
                   value={form.nombre}
                   onChange={(e) => setForm({ ...form, nombre: e.target.value })}
                   placeholder="Ej: Cristóbal Admin"
+                  autoComplete="name"
+                  maxLength={80}
                   required
                 />
               </div>
@@ -151,6 +154,8 @@ export default function RegistroAdmin() {
                   value={form.correo}
                   onChange={(e) => setForm({ ...form, correo: e.target.value })}
                   placeholder="admin@juegotodo.cl"
+                  autoComplete="email"
+                  maxLength={160}
                   required
                 />
               </div>
@@ -165,7 +170,10 @@ export default function RegistroAdmin() {
                   className="admin-setup-input"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 8 caracteres"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={72}
                   required
                 />
               </div>

@@ -1,7 +1,7 @@
 // src/test/pages/Contacto.spec.jsx
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import Contacto from '../../pages/Contacto';
+import Contacto from '../../pages/contacto';
 
 describe('Contacto Page', () => {
   it('renderiza correctamente el título, la descripción y el formulario vacío', () => {
@@ -35,7 +35,8 @@ describe('Contacto Page', () => {
     expect(inputMensaje.value).toBe('Tengo un problema con un juego.');
   });
 
-  it('muestra el mensaje de éxito y limpia el formulario al enviar', () => {
+  it('muestra el éxito y limpia el formulario después de que el servidor guarda', async () => {
+    const enviar = spyOn(window, 'fetch').and.resolveTo(new Response(null, { status: 201 }));
     render(<Contacto />);
     
     const inputNombre = screen.getByPlaceholderText('Tu Nombre');
@@ -49,10 +50,30 @@ describe('Contacto Page', () => {
     
     fireEvent.click(btnEnviar);
     
-    expect(screen.getByText('¡Mensaje enviado correctamente!')).toBeTruthy();
+    expect(await screen.findByText('¡Mensaje enviado correctamente!')).toBeTruthy();
+    const [url, opciones] = enviar.calls.mostRecent().args;
+    expect(url).toMatch(/\/api\/contacto$/);
+    expect(opciones.method).toBe('POST');
+    expect(JSON.parse(opciones.body)).toEqual({
+      nombre: 'Ana Gómez', email: 'ana@ejemplo.com', mensaje: 'Excelente página, me encanta.',
+    });
     
     expect(inputNombre.value).toBe('');
     expect(inputEmail.value).toBe('');
     expect(inputMensaje.value).toBe('');
+  });
+
+  it('conserva el mensaje si el servidor devuelve un error', async () => {
+    spyOn(window, 'fetch').and.resolveTo(new Response(null, { status: 503 }));
+    render(<Contacto />);
+
+    fireEvent.change(screen.getByLabelText('Tu nombre'), { target: { value: 'Ana' } });
+    fireEvent.change(screen.getByLabelText('Tu correo electrónico'), { target: { value: 'ana@ejemplo.com' } });
+    const mensaje = screen.getByLabelText('Tu mensaje');
+    fireEvent.change(mensaje, { target: { value: 'Consulta de prueba' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ENVIAR MENSAJE' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('503');
+    expect(mensaje.value).toBe('Consulta de prueba');
   });
 });

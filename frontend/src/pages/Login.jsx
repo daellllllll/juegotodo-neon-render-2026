@@ -12,7 +12,7 @@ function Login() {
   const [esRegistro, setEsRegistro] = useState(false);
   const [formulario, setFormulario] = useState({
     usuario: '',
-    email: '',
+    email: location.state?.correo || '',
     password: ''
   });
   const [mensaje, setMensaje] = useState({ texto: '', tipo: '' });
@@ -51,6 +51,9 @@ function Login() {
 
   return (
     <Container className="my-5">
+      {location.state?.cuentaAdminCreada && (
+        <p className="alert alert-success" role="status">Cuenta de administrador creada. Inicia sesión para entrar al panel.</p>
+      )}
       <AuthForm
         esRegistro={esRegistro}
         formulario={formulario}

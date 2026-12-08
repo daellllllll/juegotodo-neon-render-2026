@@ -5,6 +5,7 @@ import { createProduct, deleteProduct, getCategories, getProducts, updateProduct
 import Text from '../components/atoms/Text';
 import AdminProductTable from '../components/organisms/AdminProductTable';
 import AdminProductModal from '../components/organisms/AdminProductModal';
+import AdminMensajes from '../components/organisms/AdminMensajes';
 import '../styles/admin.css';
 
 const formularioVacio = (categoria = '') => ({
@@ -174,6 +175,7 @@ function Admin() {
         categorias={categorias}
         guardando={guardando}
       />
+      <AdminMensajes />
     </Container>
   );
 }

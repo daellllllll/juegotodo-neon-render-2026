@@ -8,6 +8,7 @@ Proyecto full stack con frontend React, API Spring Boot, PostgreSQL en Neon, aut
 - `juegoTodo-spring-main/juegotodo`: API REST Spring Boot 4 y Java 21.
 - `docs/api-integracion.md`: endpoints y flujo de autenticación.
 - `docs/manual-usuario.md`: guía de uso.
+- `docs/pruebas-eft.md`: cómo ejecutar las pruebas y leer la cobertura del frontend.
 - `render.yaml`: Blueprint de Render para desplegar la API y el frontend como servicios conectados.
 
 ## Despliegue en Neon y Render
@@ -19,6 +20,13 @@ Proyecto full stack con frontend React, API Spring Boot, PostgreSQL en Neon, aut
 5. La API espera en `/api/health`; Hibernate crea/actualiza las tablas y los datos iniciales al conectarse a Neon.
 
 El Blueprint usa el plan gratuito para la API y un sitio estático para React. El backend puede dormir tras un periodo de inactividad; la primera petición puede demorar mientras inicia.
+
+### Actualizar los servicios existentes
+
+- [Frontend](https://juegotodo-frontend-2026.onrender.com/) y [API](https://juegotodo-spring.onrender.com/api/health). En Render, verifica que ambos servicios estén conectados a la rama `main` de este repositorio.
+- En **Environment** de la API, guarda `ADMIN_SETUP_KEY` con una clave aleatoria privada de al menos 32 caracteres. El registro admin queda deshabilitado si la variable está vacía. La contraseña de la cuenta se elige en el formulario.
+- El frontend usa `VITE_API_URL=https://juegotodo-spring.onrender.com`. La API debe permitir `https://juegotodo-frontend-2026.onrender.com` en `CORS_ORIGINS`.
+- En **Deploys**, usa **Manual Deploy → Deploy latest commit** si **Auto-Deploy** está apagado o el cambio todavía no aparece. Comprueba primero la API en `/api/health` y `/swagger-ui.html` y luego abre la web.
 
 ## Desarrollo local
 

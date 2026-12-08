@@ -4,5 +4,5 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 
 
 beforeEach(() => {
- jasmine.getEnv().addMatchers(matchers.default.default);
+  jasmine.addMatchers(matchers.default ?? matchers);
 });

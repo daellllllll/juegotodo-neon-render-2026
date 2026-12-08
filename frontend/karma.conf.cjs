@@ -1,14 +1,14 @@
 // karma.conf.js
-module.exports = function (config) {
+module.exports = function (config, pruebas = 'src/test/**/*.spec.jsx', conCobertura = false) {
  config.set({
-   frameworks: ['jasmine'],
+   frameworks: ['jasmine', 'webpack'],
    files: [
      'src/test/setupTests.js',
-     'src/test/**/*.spec.jsx'
+     pruebas
    ],
    preprocessors: {
      'src/test/setupTests.js': ['webpack'],
-     'src/test/**/*.spec.jsx': ['webpack']
+     [pruebas]: ['webpack']
    },
 
    webpack: {
@@ -21,7 +21,10 @@ module.exports = function (config) {
            use: {
              loader: 'babel-loader',
              options: {
-               presets: ['@babel/preset-env', '@babel/preset-react'],
+               plugins: conCobertura ? [[
+                 'babel-plugin-istanbul',
+                 { include: ['src/pages/contacto.jsx', 'src/pages/RegistroAdmin.jsx', 'src/components/organisms/ContactForm.jsx'] },
+               ]] : [],
              },
            },
          },
@@ -37,7 +40,7 @@ module.exports = function (config) {
    },
    reporters: ['progress', 'kjhtml', 'coverage'],
    coverageReporter: {
-     type: 'html',
+     reporters: [{ type: 'html' }, { type: 'text-summary' }],
      dir: 'coverage/',
    },
    browsers: ['ChromeHeadless'],
