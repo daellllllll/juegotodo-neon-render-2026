@@ -1,0 +1,3491 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+juegotodo/
+  .mvn/
+    wrapper/
+      maven-wrapper.properties
+  src/
+    main/
+      java/
+        com/
+          juego_todo/
+            config/
+              DatosIniciales.java
+              ManejadorErrores.java
+              OpenApiConfig.java
+              SecurityConfig.java
+            controller/
+              categoriaController.java
+              favoritoController.java
+              productoController.java
+              saludController.java
+              usuarioController.java
+            dto/
+              authResponseDTO.java
+              AuthSession.java
+              categoriaDTO.java
+              favoritoDTO.java
+              favoritoRequestDTO.java
+              loginRequestDTO.java
+              productoDTO.java
+              registroRequestDTO.java
+              usuarioDTO.java
+            juegotodo/
+              JuegotodoApplication.java
+            model/
+              categoria.java
+              favorito.java
+              producto.java
+              refreshToken.java
+              usuario.java
+            repository/
+              categoriaRepository.java
+              favoritoRepository.java
+              productoRepository.java
+              refreshTokenRepository.java
+              usuarioRepository.java
+            security/
+              JwtFilter.java
+              JwtUtil.java
+            service/
+              categoriaService.java
+              favoritoService.java
+              productoService.java
+              usuarioService.java
+      resources/
+        application.properties
+        productos-iniciales.json
+    test/
+      java/
+        com/
+          juego_todo/
+            juegotodo/
+              ApiIntegracionTests.java
+              JuegotodoApplicationTests.java
+      resources/
+        application-test.properties
+  .dockerignore
+  .env.example
+  .gitattributes
+  .gitignore
+  Dockerfile
+  mvnw
+  mvnw.cmd
+  pom.xml
+  README.md
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="juegotodo/.mvn/wrapper/maven-wrapper.properties">
+wrapperVersion=3.3.4
+distributionType=only-script
+distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.1/apache-maven-3.10.1-bin.zip
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/config/DatosIniciales.java">
+package com.juego_todo.config;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.juego_todo.model.categoria;
+import com.juego_todo.model.producto;
+import com.juego_todo.repository.categoriaRepository;
+import com.juego_todo.repository.productoRepository;
+
+@Component
+public class DatosIniciales implements CommandLineRunner {
+
+    private final categoriaRepository categoriaRepository;
+    private final productoRepository productoRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public DatosIniciales(
+            categoriaRepository categoriaRepository,
+            productoRepository productoRepository) {
+        this.categoriaRepository = categoriaRepository;
+        this.productoRepository = productoRepository;
+    }
+
+    @Override
+    @Transactional
+    public void run(String... args) throws IOException {
+        if (productoRepository.count() > 0) {
+            return;
+        }
+
+        List<ProductoInicial> catalogo;
+        try (InputStream input = new ClassPathResource("productos-iniciales.json").getInputStream()) {
+            catalogo = objectMapper.readValue(input, new TypeReference<>() {});
+        }
+
+        Map<String, categoria> categorias = new HashMap<>();
+        for (categoria existente : categoriaRepository.findAll()) {
+            categorias.put(existente.getNombreCategoria().toUpperCase(), existente);
+        }
+
+        for (ProductoInicial inicial : catalogo) {
+            String nombreCategoria = inicial.categoria().trim().toUpperCase();
+            categoria cat = categorias.computeIfAbsent(nombreCategoria, nombre -> {
+                categoria nueva = new categoria();
+                nueva.setNombreCategoria(nombre);
+                nueva.setImagenUrl(null);
+                return categoriaRepository.save(nueva);
+            });
+
+            producto prod = new producto();
+            prod.setNombre(inicial.nombre().trim());
+            prod.setCategoria(cat);
+            prod.setPrecio(inicial.precio());
+            prod.setDescripcion(inicial.descripcion());
+            prod.setOferta(inicial.oferta());
+            prod.setImagenUrl(inicial.imagenUrl());
+            prod.setLinkTiendaOficial(inicial.linkTiendaOficial());
+            productoRepository.save(prod);
+        }
+    }
+
+    private record ProductoInicial(
+            String nombre,
+            String categoria,
+            Double precio,
+            String descripcion,
+            Boolean oferta,
+            String imagenUrl,
+            String linkTiendaOficial) {
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/config/ManejadorErrores.java">
+package com.juego_todo.config;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+@RestControllerAdvice
+public class ManejadorErrores {
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> manejarValidacion(
+            MethodArgumentNotValidException ex, HttpServletRequest request) {
+        Map<String, String> campos = new TreeMap<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(error -> campos.putIfAbsent(error.getField(), error.getDefaultMessage()));
+
+        Map<String, Object> body = error(HttpStatus.BAD_REQUEST, "Hay campos inválidos", request);
+        body.put("campos", campos);
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> manejarJsonMalFormado(HttpServletRequest request) {
+        return ResponseEntity.badRequest().body(error(HttpStatus.BAD_REQUEST, "El JSON está mal formado", request));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> manejarMediaType(HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Envía el body como JSON", request));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> manejarEstado(
+            ResponseStatusException ex, HttpServletRequest request) {
+        HttpStatusCode status = ex.getStatusCode();
+        String mensaje = ex.getReason() == null ? "La solicitud no pudo completarse" : ex.getReason();
+        return ResponseEntity.status(status).body(error(status, mensaje, request));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> manejarConflicto(HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(error(HttpStatus.CONFLICT, "El cambio entra en conflicto con datos existentes", request));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> manejarErrorInesperado(HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(error(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrió un error interno", request));
+    }
+
+    private Map<String, Object> error(HttpStatusCode status, String mensaje, HttpServletRequest request) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("status", status.value());
+        body.put("error", status.toString());
+        body.put("mensaje", mensaje);
+        body.put("ruta", request.getRequestURI());
+        return body;
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/config/OpenApiConfig.java">
+package com.juego_todo.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+
+@Configuration
+public class OpenApiConfig {
+
+    @Bean
+    public OpenAPI customOpenAPI() {
+        final String securitySchemeName = "bearerAuth";
+
+        return new OpenAPI()
+                .info(new Info()
+                        .title("API Juegotodo")
+                        .version("1.0")
+                        .description("API REST para comparación de precios de videojuegos con autenticación JWT"))
+                .components(new Components()
+                        .addSecuritySchemes(securitySchemeName,
+                                new SecurityScheme()
+                                        .name(securitySchemeName)
+                                        .type(SecurityScheme.Type.HTTP)
+                                        .scheme("bearer")
+                                        .bearerFormat("JWT")));
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/config/SecurityConfig.java">
+package com.juego_todo.config;
+
+import java.util.Arrays;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import com.juego_todo.security.JwtFilter;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    private final JwtFilter jwtFilter;
+
+    @Value("${app.cors.allowed-origins}")
+    private String allowedOrigins;
+
+    public SecurityConfig(JwtFilter jwtFilter) {
+        this.jwtFilter = jwtFilter;
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf.disable())
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(errors -> errors
+                .authenticationEntryPoint((request, response, exception) -> {
+                    response.setStatus(401);
+                    response.setContentType("application/json");
+                    response.setCharacterEncoding("UTF-8");
+                    response.getWriter().write("{\"status\":401,\"error\":\"Unauthorized\",\"mensaje\":\"Autenticación requerida\"}");
+                })
+                .accessDeniedHandler((request, response, exception) -> {
+                    response.setStatus(403);
+                    response.setContentType("application/json");
+                    response.setCharacterEncoding("UTF-8");
+                    response.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"mensaje\":\"No tienes permisos para esta operación\"}");
+                }))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers("/api/health", "/api/health/**").permitAll()
+                .requestMatchers("/api/usuarios/registro", "/api/usuarios/login", "/api/usuarios/renovar", "/api/usuarios/logout").permitAll()
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/productos/**", "/api/categorias/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/productos/**", "/api/categorias/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/productos/**", "/api/categorias/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/productos/**", "/api/categorias/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/usuarios").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/usuarios/**").hasRole("ADMIN")
+                .requestMatchers("/api/usuarios/**", "/api/favoritos/**").authenticated()
+                .anyRequest().authenticated())
+            .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
+
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(origins);
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        config.setExposedHeaders(List.of("Location"));
+        config.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/controller/categoriaController.java">
+package com.juego_todo.controller;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.juego_todo.dto.categoriaDTO;
+import com.juego_todo.service.categoriaService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/categorias")
+public class categoriaController {
+
+    private final categoriaService categoriaService;
+
+    public categoriaController(categoriaService categoriaService) {
+        this.categoriaService = categoriaService;
+    }
+
+    @GetMapping
+    @Operation(summary = "Lista las categorías públicas del catálogo.")
+    public ResponseEntity<List<categoriaDTO>> todasLasCategorias() {
+        return ResponseEntity.ok(categoriaService.obtenerTodo());
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Obtiene una categoría por identificador.")
+    public ResponseEntity<categoriaDTO> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(categoriaService.buscarPorId(id));
+    }
+
+    @PostMapping
+    @Operation(summary = "Crea una categoría. Solo ADMIN.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<categoriaDTO> agregarCategoria(@Valid @RequestBody categoriaDTO dto) {
+        return ResponseEntity.status(201).body(categoriaService.guardarCategoria(dto));
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Actualiza una categoría. Solo ADMIN.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<categoriaDTO> actualizarCategoria(
+            @PathVariable Long id,
+            @Valid @RequestBody categoriaDTO dto) {
+        return ResponseEntity.ok(categoriaService.actualizarCategoria(id, dto));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Elimina una categoría. Solo ADMIN.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<Void> eliminarCategoria(@PathVariable Long id) {
+        categoriaService.eliminarCategoria(id);
+        return ResponseEntity.noContent().build();
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/controller/favoritoController.java">
+package com.juego_todo.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.juego_todo.dto.favoritoDTO;
+import com.juego_todo.dto.favoritoRequestDTO;
+import com.juego_todo.service.favoritoService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/favoritos")
+@SecurityRequirement(name = "bearerAuth")
+public class favoritoController {
+
+    private final favoritoService favoritoService;
+
+    public favoritoController(favoritoService favoritoService) {
+        this.favoritoService = favoritoService;
+    }
+
+    @GetMapping
+    @Operation(summary = "Lista los favoritos de la sesión actual.")
+    public ResponseEntity<List<favoritoDTO>> obtenerMisFavoritos(Authentication authentication) {
+        return ResponseEntity.ok(favoritoService.obtenerPorCorreo(authentication.getName()));
+    }
+
+    @PostMapping
+    @Operation(summary = "Agrega un producto a los favoritos de la sesión actual.")
+    public ResponseEntity<favoritoDTO> agregarFavorito(
+            @Valid @RequestBody favoritoRequestDTO solicitud,
+            Authentication authentication) {
+        favoritoDTO guardado = favoritoService.agregar(authentication.getName(), solicitud.getIdProducto());
+        return ResponseEntity.status(HttpStatus.CREATED).body(guardado);
+    }
+
+    @DeleteMapping("/producto/{idProducto}")
+    @Operation(summary = "Quita un producto de los favoritos de la sesión actual.")
+    public ResponseEntity<Void> eliminarFavorito(
+            @PathVariable Long idProducto,
+            Authentication authentication) {
+        favoritoService.eliminar(authentication.getName(), idProducto);
+        return ResponseEntity.noContent().build();
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/controller/productoController.java">
+package com.juego_todo.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import com.juego_todo.dto.productoDTO;
+import com.juego_todo.service.productoService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/productos")
+public class productoController {
+
+    private final productoService productoService;
+
+    public productoController(productoService productoService) {
+        this.productoService = productoService;
+    }
+
+    @GetMapping
+    @Operation(summary = "Lista el catálogo público de videojuegos.")
+    public ResponseEntity<List<productoDTO>> todosLosProductos() {
+        return ResponseEntity.ok(productoService.obtenerTodo());
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Obtiene un producto por identificador.")
+    public ResponseEntity<productoDTO> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(productoService.buscarPorId(id));
+    }
+
+    @GetMapping("/buscar")
+    @Operation(summary = "Busca productos por nombre, ignorando mayúsculas y minúsculas.")
+    public ResponseEntity<List<productoDTO>> buscarPorNombre(@RequestParam String nombre) {
+        return ResponseEntity.ok(productoService.buscarPorNombre(nombre));
+    }
+
+    @GetMapping("/categoria/{idCategoria}")
+    @Operation(summary = "Lista los productos de una categoría.")
+    public ResponseEntity<List<productoDTO>> buscarPorCategoria(@PathVariable Long idCategoria) {
+        return ResponseEntity.ok(productoService.buscarPorCategoria(idCategoria));
+    }
+
+    @GetMapping("/ofertas")
+    @Operation(summary = "Lista los productos marcados como oferta.")
+    public ResponseEntity<List<productoDTO>> obtenerOfertas() {
+        return ResponseEntity.ok(productoService.obtenerOfertas());
+    }
+
+    @PostMapping
+    @Operation(summary = "Crea un producto. Solo ADMIN.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<productoDTO> agregarProducto(@Valid @RequestBody productoDTO dto) {
+        productoDTO guardado = productoService.guardarProducto(dto);
+        var location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(guardado.getIdProducto())
+                .toUri();
+        return ResponseEntity.created(location).body(guardado);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Reemplaza un producto. Solo ADMIN.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<productoDTO> actualizarProducto(
+            @PathVariable Long id,
+            @Valid @RequestBody productoDTO dto) {
+        return ResponseEntity.ok(productoService.actualizarProducto(id, dto));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Elimina un producto. Solo ADMIN.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<Void> eliminarProducto(@PathVariable Long id) {
+        productoService.eliminarProducto(id);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).header(HttpHeaders.CACHE_CONTROL, "no-store").build();
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/controller/saludController.java">
+package com.juego_todo.controller;
+
+import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/health")
+public class saludController {
+
+    @GetMapping
+    public Map<String, String> health() {
+        return Map.of("estado", "ok");
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/controller/usuarioController.java">
+package com.juego_todo.controller;
+
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.juego_todo.dto.AuthSession;
+import com.juego_todo.dto.authResponseDTO;
+import com.juego_todo.dto.loginRequestDTO;
+import com.juego_todo.dto.registroRequestDTO;
+import com.juego_todo.dto.usuarioDTO;
+import com.juego_todo.service.usuarioService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/usuarios")
+public class usuarioController {
+
+    private static final String REFRESH_COOKIE_NAME = "JT_REFRESH";
+
+    private final usuarioService usuarioService;
+
+    @Value("${auth.refresh-cookie-secure}")
+    private boolean refreshCookieSecure;
+
+    @Value("${auth.refresh-cookie-same-site}")
+    private String refreshCookieSameSite;
+
+    @Value("${jwt.refresh-expiration}")
+    private long refreshExpiration;
+
+    @Value("${app.cors.allowed-origins}")
+    private String allowedOrigins;
+
+    public usuarioController(usuarioService usuarioService) {
+        this.usuarioService = usuarioService;
+    }
+
+    @GetMapping
+    @Operation(summary = "Lista usuarios. Solo ADMIN.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<List<usuarioDTO>> todosLosUsuarios() {
+        return ResponseEntity.ok(usuarioService.obtenerTodo());
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Obtiene el perfil de la sesión actual.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<usuarioDTO> miPerfil(Authentication authentication) {
+        return ResponseEntity.ok(usuarioService.buscarPorCorreo(authentication.getName()));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Obtiene un usuario. ADMIN o el propio usuario.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<usuarioDTO> buscarPorId(@PathVariable Long id, Authentication authentication) {
+        usuarioDTO usuario = usuarioService.buscarPorId(id);
+        boolean esAdmin = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch("ROLE_ADMIN"::equals);
+        if (!esAdmin && !usuario.getCorreo().equalsIgnoreCase(authentication.getName())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes consultar otra cuenta");
+        }
+        return ResponseEntity.ok(usuario);
+    }
+
+    @PostMapping("/registro")
+    @Operation(summary = "Registra una cuenta con rol USER e inicia sesión.")
+    public ResponseEntity<authResponseDTO> registrarUsuario(@Valid @RequestBody registroRequestDTO dto) {
+        return respuestaConCookie(usuarioService.registrarUsuario(dto), HttpStatus.CREATED);
+    }
+
+    @PostMapping("/login")
+    @Operation(summary = "Inicia sesión y devuelve un JWT de acceso.")
+    public ResponseEntity<authResponseDTO> login(@Valid @RequestBody loginRequestDTO credenciales) {
+        return respuestaConCookie(usuarioService.login(credenciales), HttpStatus.OK);
+    }
+
+    @PostMapping("/renovar")
+    @Operation(summary = "Rota el refresh token HttpOnly y entrega un nuevo JWT de acceso.")
+    public ResponseEntity<authResponseDTO> renovarToken(
+            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken,
+            jakarta.servlet.http.HttpServletRequest request) {
+        validarOrigenCookie(request);
+        return respuestaConCookie(usuarioService.renovarToken(refreshToken), HttpStatus.OK);
+    }
+
+    @PostMapping("/logout")
+    @Operation(summary = "Revoca la sesión actual y elimina la cookie de renovación.")
+    public ResponseEntity<Void> cerrarSesion(
+            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken,
+            jakarta.servlet.http.HttpServletRequest request) {
+        validarOrigenCookie(request);
+        usuarioService.cerrarSesion(refreshToken);
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, crearCookie("", Duration.ZERO).toString())
+                .build();
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Elimina un usuario. Solo ADMIN.")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
+        usuarioService.eliminarUsuario(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    private ResponseEntity<authResponseDTO> respuestaConCookie(AuthSession session, HttpStatus status) {
+        return ResponseEntity.status(status)
+                .header(HttpHeaders.SET_COOKIE,
+                        crearCookie(session.refreshToken(), Duration.ofMillis(refreshExpiration)).toString())
+                .body(session.respuesta());
+    }
+
+    private ResponseCookie crearCookie(String value, Duration maxAge) {
+        return ResponseCookie.from(REFRESH_COOKIE_NAME, value)
+                .httpOnly(true)
+                .secure(refreshCookieSecure)
+                .sameSite(refreshCookieSameSite)
+                .path("/api/usuarios")
+                .maxAge(maxAge)
+                .build();
+    }
+
+    private void validarOrigenCookie(jakarta.servlet.http.HttpServletRequest request) {
+        String origin = request.getHeader("Origin");
+        if (origin == null) {
+            return;
+        }
+
+        boolean permitido = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .anyMatch(origin::equals);
+        if (!permitido) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El origen no puede renovar esta sesión");
+        }
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/dto/authResponseDTO.java">
+package com.juego_todo.dto;
+
+import lombok.Data;
+
+@Data
+public class authResponseDTO {
+    private String token;
+    private Long idUsuario;
+    private String nombreUsuario;
+    private String correo;
+    private String rol;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/dto/AuthSession.java">
+package com.juego_todo.dto;
+
+public record AuthSession(authResponseDTO respuesta, String refreshToken) {
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/dto/categoriaDTO.java">
+package com.juego_todo.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+@Data 
+public class categoriaDTO {
+
+    private Long idCategoria;
+    @NotBlank(message = "El nombre de la categoría es obligatorio")
+    @Size(max = 100, message = "El nombre no puede superar 100 caracteres")
+    private String nombreCategoria;
+
+    @Size(max = 2048, message = "La URL de imagen no puede superar 2048 caracteres")
+    private String imagenUrl;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/dto/favoritoDTO.java">
+package com.juego_todo.dto;
+
+import java.time.LocalDateTime;
+
+import lombok.Data;
+
+@Data 
+public class favoritoDTO {
+
+    private Long idFavorito;
+    private Long idUsuario;
+    private Long idProducto;
+    private LocalDateTime fechaAgregado;
+    private productoDTO producto;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/dto/favoritoRequestDTO.java">
+package com.juego_todo.dto;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class favoritoRequestDTO {
+
+    @NotNull(message = "El producto es obligatorio")
+    @Positive(message = "El producto debe tener un identificador válido")
+    private Long idProducto;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/dto/loginRequestDTO.java">
+package com.juego_todo.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class loginRequestDTO {
+
+    @NotBlank(message = "El correo es obligatorio")
+    @Email(message = "El correo no tiene un formato válido")
+    private String correo;
+
+    @NotBlank(message = "La contraseña es obligatoria")
+    @Size(max = 72, message = "La contraseña no puede superar 72 caracteres")
+    private String contrasena;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/dto/productoDTO.java">
+package com.juego_todo.dto;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+@Data
+public class productoDTO {
+    
+    private Long idProducto;
+    private Long idCategoria;
+    private String nombreCategoria;
+    @NotBlank(message = "El nombre es obligatorio")
+    @Size(max = 160, message = "El nombre no puede superar 160 caracteres")
+    private String nombre;
+
+    @NotNull(message = "El precio es obligatorio")
+    @DecimalMin(value = "0.0", message = "El precio no puede ser negativo")
+    private Double precio;
+
+    @Size(max = 4000, message = "La descripción no puede superar 4000 caracteres")
+    private String descripcion;
+    private Boolean oferta;
+
+    @Size(max = 2048, message = "La URL de imagen no puede superar 2048 caracteres")
+    private String imagenUrl;
+
+    @Size(max = 2048, message = "El enlace no puede superar 2048 caracteres")
+    private String linkTiendaOficial;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/dto/registroRequestDTO.java">
+package com.juego_todo.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class registroRequestDTO {
+
+    @NotBlank(message = "El nombre de usuario es obligatorio")
+    @Size(max = 80, message = "El nombre no puede superar 80 caracteres")
+    private String nombreUsuario;
+
+    @NotBlank(message = "El correo es obligatorio")
+    @Email(message = "El correo no tiene un formato válido")
+    @Size(max = 160, message = "El correo no puede superar 160 caracteres")
+    private String correo;
+
+    @NotBlank(message = "La contraseña es obligatoria")
+    @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres")
+    private String contrasena;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/dto/usuarioDTO.java">
+package com.juego_todo.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import lombok.Data;
+
+@Data 
+public class usuarioDTO {
+
+    private Long idUsuario;
+    private String nombreUsuario;
+    private String correo;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String contrasena;
+
+    private String rol;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/juegotodo/JuegotodoApplication.java">
+package com.juego_todo.juegotodo;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+
+@SpringBootApplication(scanBasePackages = "com.juego_todo")
+@EnableJpaRepositories(basePackages = "com.juego_todo.repository")
+@EntityScan(basePackages = "com.juego_todo.model")
+public class JuegotodoApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(JuegotodoApplication.class, args);
+	}
+
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/model/categoria.java">
+package com.juego_todo.model;
+
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Entity
+@Table(name = "categoria")
+@NoArgsConstructor
+@AllArgsConstructor
+public class categoria {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_categoria")
+    private Long idCategoria;
+
+    @Column(name = "nombre_categoria", nullable = false)
+    private String nombreCategoria;
+
+    @Column(name = "imagen_url")
+    private String imagenUrl;
+
+    @OneToMany(mappedBy = "categoria", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<producto> productos;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/model/favorito.java">
+package com.juego_todo.model;
+
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Entity
+@Table(name = "favoritos")
+@NoArgsConstructor
+@AllArgsConstructor
+public class favorito {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_favorito")
+    private Long idFavorito;
+
+    @ManyToOne
+    @JoinColumn(name = "id_usuario", nullable = false)
+    private usuario usuario;
+
+    @ManyToOne
+    @JoinColumn(name = "id_producto", nullable = false)
+    private producto producto;
+
+    @Column(name = "fecha_agregado")
+    private LocalDateTime fechaAgregado;
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.fechaAgregado == null) {
+            this.fechaAgregado = LocalDateTime.now();
+        }
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/model/producto.java">
+package com.juego_todo.model;
+
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Entity
+@Table (name = "producto")
+@NoArgsConstructor
+@AllArgsConstructor
+public class producto {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_producto")
+    private Long idProducto;
+
+    @ManyToOne
+    @JoinColumn(name = "id_categoria")
+    private categoria categoria;
+
+    @Column(name = "nombre", nullable = false)
+    private String nombre;
+
+    @Column(name = "precio", nullable = false)
+    private Double precio;
+
+    @Column(name = "descripcion", columnDefinition = "TEXT")
+    private String descripcion;
+
+    @Column(name = "oferta")
+    private Boolean oferta;
+
+    @Column(name = "imagen_url")
+    private String imagenUrl;
+
+    @Column(name = "link_tienda_oficial")
+    private String linkTiendaOficial;
+
+    @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<favorito> favoritos;
+
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/model/refreshToken.java">
+package com.juego_todo.model;
+
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Table(name = "refresh_tokens")
+@Getter
+@Setter
+@NoArgsConstructor
+public class refreshToken {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_usuario", nullable = false)
+    private usuario usuario;
+
+    @Column(name = "jti_hash", nullable = false, unique = true, length = 64)
+    private String jtiHash;
+
+    @Column(name = "expira_en", nullable = false)
+    private LocalDateTime expiraEn;
+
+    @Column(name = "revocado", nullable = false)
+    private boolean revocado;
+
+    @Column(name = "creado_en", nullable = false)
+    private LocalDateTime creadoEn;
+
+    @PrePersist
+    protected void alCrear() {
+        if (creadoEn == null) {
+            creadoEn = LocalDateTime.now();
+        }
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/model/usuario.java">
+package com.juego_todo.model;
+
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data 
+@Entity
+@Table(name = "usuarios")
+@NoArgsConstructor
+@AllArgsConstructor
+public class usuario {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_usuario")
+    private Long idUsuario;
+
+    @Column(name = "nombre_usuario", nullable = false)
+    private String nombreUsuario;
+
+    @Column(name = "correo", nullable = false, unique = true)
+    private String correo;
+
+    @Column(name = "contraseña", nullable = false)
+    private String contrasena;
+
+    @Column(name = "rol", nullable = false)
+    private String rol = "USER";
+
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<favorito> favoritos;
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/repository/categoriaRepository.java">
+package com.juego_todo.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.juego_todo.model.categoria;
+
+public interface categoriaRepository extends JpaRepository<categoria, Long> {
+
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/repository/favoritoRepository.java">
+package com.juego_todo.repository;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.juego_todo.model.favorito;
+
+public interface favoritoRepository extends JpaRepository<favorito, Long> {
+    List<favorito> findByUsuarioIdUsuario(Long idUsuario);
+    Optional<favorito> findByUsuarioIdUsuarioAndProductoIdProducto(Long idUsuario, Long idProducto);
+    boolean existsByUsuarioIdUsuarioAndProductoIdProducto(Long idUsuario, Long idProducto);
+    void deleteByUsuarioIdUsuarioAndProductoIdProducto(Long idUsuario, Long idProducto);
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/repository/productoRepository.java">
+package com.juego_todo.repository;
+
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import com.juego_todo.model.producto;
+
+public interface productoRepository extends JpaRepository<producto, Long> {
+    List<producto> findByCategoriaIdCategoria(Long idCategoria);
+    List<producto> findByNombreContainingIgnoreCase(String nombre);
+    List<producto> findByOfertaTrue();
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/repository/refreshTokenRepository.java">
+package com.juego_todo.repository;
+
+import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.juego_todo.model.refreshToken;
+
+public interface refreshTokenRepository extends JpaRepository<refreshToken, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<refreshToken> findByJtiHashAndRevocadoFalse(String jtiHash);
+    void deleteAllByUsuarioIdUsuario(Long idUsuario);
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/repository/usuarioRepository.java">
+package com.juego_todo.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.juego_todo.model.usuario;
+
+public interface usuarioRepository extends JpaRepository<usuario, Long> {
+    Optional<usuario> findByCorreo(String correo);
+    Optional<usuario> findByCorreoIgnoreCase(String correo);
+    boolean existsByCorreo(String correo);
+    boolean existsByCorreoIgnoreCase(String correo);
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/security/JwtFilter.java">
+package com.juego_todo.security;
+
+import java.io.IOException;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+@Component
+public class JwtFilter extends OncePerRequestFilter {
+
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain) throws ServletException, IOException {
+
+        String authHeader = request.getHeader("Authorization");
+
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+
+            if (jwtUtil.validarToken(token)) {
+                String correo = jwtUtil.extraerCorreo(token);
+                String rol = jwtUtil.extraerRol(token);
+
+                SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + rol.toUpperCase());
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(correo, null, List.of(authority));
+
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+            }
+        }
+
+        filterChain.doFilter(request, response);
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/security/JwtUtil.java">
+package com.juego_todo.security;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+import java.util.UUID;
+import javax.crypto.SecretKey;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+
+@Component
+public class JwtUtil {
+
+    @Value("${jwt.secret}")
+    private String secret;
+
+    @Value("${jwt.expiration}")
+    private long expiration;
+
+    @Value("${jwt.refresh-expiration}")
+    private long refreshExpiration;
+
+    private SecretKey getSigningKey() {
+        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public String generarAccessToken(Long idUsuario, String correo, String rol) {
+        Date ahora = new Date();
+        Date expiracion = new Date(ahora.getTime() + expiration);
+
+        return Jwts.builder()
+                .subject(correo)
+                .claim("idUsuario", idUsuario)
+                .claim("rol", rol.toUpperCase())
+                .claim("tipo", "access")
+                .issuedAt(ahora)
+                .expiration(expiracion)
+                .signWith(getSigningKey())
+                .compact();
+    }
+
+    public String generarRefreshToken(Long idUsuario, String correo, String rol, String jti) {
+        Date ahora = new Date();
+        Date expiracion = new Date(ahora.getTime() + refreshExpiration);
+
+        return Jwts.builder()
+                .subject(correo)
+                .id(jti == null ? UUID.randomUUID().toString() : jti)
+                .claim("idUsuario", idUsuario)
+                .claim("rol", rol.toUpperCase())
+                .claim("tipo", "refresh")
+                .issuedAt(ahora)
+                .expiration(expiracion)
+                .signWith(getSigningKey())
+                .compact();
+    }
+
+    public Claims extraerClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public String extraerCorreo(String token) {
+        return extraerClaims(token).getSubject();
+    }
+
+    public String extraerRol(String token) {
+        return extraerClaims(token).get("rol", String.class);
+    }
+
+    public boolean validarToken(String token) {
+        try {
+            Claims claims = extraerClaims(token);
+            return "access".equals(claims.get("tipo", String.class))
+                    && claims.getExpiration() != null
+                    && claims.getExpiration().after(new Date());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean validarRefreshToken(String token) {
+        try {
+            Claims claims = extraerClaims(token);
+            return "refresh".equals(claims.get("tipo", String.class))
+                    && claims.getId() != null
+                    && claims.getExpiration() != null
+                    && claims.getExpiration().after(new Date());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public long obtenerDuracionRefresh() {
+        return refreshExpiration;
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/service/categoriaService.java">
+package com.juego_todo.service;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.juego_todo.dto.categoriaDTO;
+import com.juego_todo.model.categoria;
+import com.juego_todo.repository.categoriaRepository;
+
+@Service
+@Transactional
+public class categoriaService {
+
+    private final categoriaRepository categoriaRepository;
+
+    public categoriaService(categoriaRepository categoriaRepository) {
+        this.categoriaRepository = categoriaRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<categoriaDTO> obtenerTodo() {
+        return categoriaRepository.findAll().stream().map(this::convertirADTO).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public categoriaDTO buscarPorId(Long id) {
+        return convertirADTO(categoriaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La categoría no existe")));
+    }
+
+    public categoriaDTO guardarCategoria(categoriaDTO dto) {
+        categoria categoria = new categoria();
+        categoria.setNombreCategoria(dto.getNombreCategoria().trim());
+        categoria.setImagenUrl(dto.getImagenUrl());
+        return convertirADTO(categoriaRepository.save(categoria));
+    }
+
+    public categoriaDTO actualizarCategoria(Long id, categoriaDTO dto) {
+        categoria existente = categoriaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La categoría no existe"));
+        existente.setNombreCategoria(dto.getNombreCategoria().trim());
+        existente.setImagenUrl(dto.getImagenUrl());
+        return convertirADTO(categoriaRepository.save(existente));
+    }
+
+    public void eliminarCategoria(Long id) {
+        if (!categoriaRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La categoría no existe");
+        }
+        categoriaRepository.deleteById(id);
+    }
+
+    private categoriaDTO convertirADTO(categoria categoria) {
+        categoriaDTO dto = new categoriaDTO();
+        dto.setIdCategoria(categoria.getIdCategoria());
+        dto.setNombreCategoria(categoria.getNombreCategoria());
+        dto.setImagenUrl(categoria.getImagenUrl());
+        return dto;
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/service/favoritoService.java">
+package com.juego_todo.service;
+
+import java.util.List;
+import java.util.Locale;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.juego_todo.dto.favoritoDTO;
+import com.juego_todo.dto.productoDTO;
+import com.juego_todo.model.favorito;
+import com.juego_todo.model.producto;
+import com.juego_todo.model.usuario;
+import com.juego_todo.repository.favoritoRepository;
+import com.juego_todo.repository.productoRepository;
+import com.juego_todo.repository.usuarioRepository;
+
+@Service
+@Transactional
+public class favoritoService {
+
+    private final favoritoRepository favoritoRepository;
+    private final usuarioRepository usuarioRepository;
+    private final productoRepository productoRepository;
+
+    public favoritoService(
+            favoritoRepository favoritoRepository,
+            usuarioRepository usuarioRepository,
+            productoRepository productoRepository) {
+        this.favoritoRepository = favoritoRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.productoRepository = productoRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<favoritoDTO> obtenerPorCorreo(String correo) {
+        usuario user = buscarUsuario(correo);
+        return favoritoRepository.findByUsuarioIdUsuario(user.getIdUsuario()).stream()
+                .map(this::convertirADTO)
+                .toList();
+    }
+
+    public favoritoDTO agregar(String correo, Long idProducto) {
+        usuario user = buscarUsuario(correo);
+        producto prod = productoRepository.findById(idProducto)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El producto no existe"));
+
+        if (favoritoRepository.existsByUsuarioIdUsuarioAndProductoIdProducto(user.getIdUsuario(), idProducto)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El producto ya está en favoritos");
+        }
+
+        favorito favorito = new favorito();
+        favorito.setUsuario(user);
+        favorito.setProducto(prod);
+        return convertirADTO(favoritoRepository.save(favorito));
+    }
+
+    public void eliminar(String correo, Long idProducto) {
+        usuario user = buscarUsuario(correo);
+        if (!favoritoRepository.existsByUsuarioIdUsuarioAndProductoIdProducto(user.getIdUsuario(), idProducto)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El favorito no existe");
+        }
+        favoritoRepository.deleteByUsuarioIdUsuarioAndProductoIdProducto(user.getIdUsuario(), idProducto);
+    }
+
+    private usuario buscarUsuario(String correo) {
+        return usuarioRepository.findByCorreoIgnoreCase(correo.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La cuenta ya no está disponible"));
+    }
+
+    private favoritoDTO convertirADTO(favorito favorito) {
+        favoritoDTO dto = new favoritoDTO();
+        dto.setIdFavorito(favorito.getIdFavorito());
+        dto.setIdUsuario(favorito.getUsuario().getIdUsuario());
+        dto.setIdProducto(favorito.getProducto().getIdProducto());
+        dto.setFechaAgregado(favorito.getFechaAgregado());
+        dto.setProducto(convertirProductoADTO(favorito.getProducto()));
+        return dto;
+    }
+
+    private productoDTO convertirProductoADTO(producto prod) {
+        productoDTO dto = new productoDTO();
+        dto.setIdProducto(prod.getIdProducto());
+        dto.setNombre(prod.getNombre());
+        dto.setPrecio(prod.getPrecio());
+        dto.setDescripcion(prod.getDescripcion());
+        dto.setOferta(prod.getOferta());
+        dto.setImagenUrl(prod.getImagenUrl());
+        dto.setLinkTiendaOficial(prod.getLinkTiendaOficial());
+        if (prod.getCategoria() != null) {
+            dto.setIdCategoria(prod.getCategoria().getIdCategoria());
+            dto.setNombreCategoria(prod.getCategoria().getNombreCategoria());
+        }
+        return dto;
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/service/productoService.java">
+package com.juego_todo.service;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.juego_todo.dto.productoDTO;
+import com.juego_todo.model.categoria;
+import com.juego_todo.model.producto;
+import com.juego_todo.repository.categoriaRepository;
+import com.juego_todo.repository.productoRepository;
+
+@Service
+@Transactional
+public class productoService {
+
+    private final productoRepository productoRepository;
+    private final categoriaRepository categoriaRepository;
+
+    public productoService(productoRepository productoRepository, categoriaRepository categoriaRepository) {
+        this.productoRepository = productoRepository;
+        this.categoriaRepository = categoriaRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<productoDTO> obtenerTodo() {
+        return productoRepository.findAll().stream().map(this::convertirADTO).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public productoDTO buscarPorId(Long id) {
+        return convertirADTO(productoRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El producto no existe")));
+    }
+
+    @Transactional(readOnly = true)
+    public List<productoDTO> buscarPorNombre(String nombre) {
+        return productoRepository.findByNombreContainingIgnoreCase(nombre.trim()).stream()
+                .map(this::convertirADTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<productoDTO> buscarPorCategoria(Long idCategoria) {
+        if (!categoriaRepository.existsById(idCategoria)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La categoría no existe");
+        }
+        return productoRepository.findByCategoriaIdCategoria(idCategoria).stream()
+                .map(this::convertirADTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<productoDTO> obtenerOfertas() {
+        return productoRepository.findByOfertaTrue().stream().map(this::convertirADTO).toList();
+    }
+
+    public productoDTO guardarProducto(productoDTO dto) {
+        producto prod = new producto();
+        aplicarDatos(prod, dto);
+        return convertirADTO(productoRepository.save(prod));
+    }
+
+    public productoDTO actualizarProducto(Long id, productoDTO dto) {
+        producto existente = productoRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El producto no existe"));
+        aplicarDatos(existente, dto);
+        return convertirADTO(productoRepository.save(existente));
+    }
+
+    public void eliminarProducto(Long id) {
+        if (!productoRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El producto no existe");
+        }
+        productoRepository.deleteById(id);
+    }
+
+    private void aplicarDatos(producto prod, productoDTO dto) {
+        prod.setNombre(dto.getNombre().trim());
+        prod.setPrecio(dto.getPrecio());
+        prod.setDescripcion(dto.getDescripcion());
+        prod.setOferta(Boolean.TRUE.equals(dto.getOferta()));
+        prod.setImagenUrl(dto.getImagenUrl());
+        prod.setLinkTiendaOficial(dto.getLinkTiendaOficial());
+
+        if (dto.getIdCategoria() == null) {
+            prod.setCategoria(null);
+        } else {
+            categoria cat = categoriaRepository.findById(dto.getIdCategoria())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La categoría no existe"));
+            prod.setCategoria(cat);
+        }
+    }
+
+    private productoDTO convertirADTO(producto prod) {
+        productoDTO dto = new productoDTO();
+        dto.setIdProducto(prod.getIdProducto());
+        dto.setNombre(prod.getNombre());
+        dto.setPrecio(prod.getPrecio());
+        dto.setDescripcion(prod.getDescripcion());
+        dto.setOferta(prod.getOferta());
+        dto.setImagenUrl(prod.getImagenUrl());
+        dto.setLinkTiendaOficial(prod.getLinkTiendaOficial());
+        if (prod.getCategoria() != null) {
+            dto.setIdCategoria(prod.getCategoria().getIdCategoria());
+            dto.setNombreCategoria(prod.getCategoria().getNombreCategoria());
+        }
+        return dto;
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/java/com/juego_todo/service/usuarioService.java">
+package com.juego_todo.service;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.juego_todo.dto.AuthSession;
+import com.juego_todo.dto.authResponseDTO;
+import com.juego_todo.dto.loginRequestDTO;
+import com.juego_todo.dto.registroRequestDTO;
+import com.juego_todo.dto.usuarioDTO;
+import com.juego_todo.model.refreshToken;
+import com.juego_todo.model.usuario;
+import com.juego_todo.repository.refreshTokenRepository;
+import com.juego_todo.repository.usuarioRepository;
+import com.juego_todo.security.JwtUtil;
+
+import io.jsonwebtoken.Claims;
+
+@Service
+@Transactional
+public class usuarioService {
+
+    private final usuarioRepository usuarioRepository;
+    private final refreshTokenRepository refreshTokenRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+
+    public usuarioService(
+            usuarioRepository usuarioRepository,
+            refreshTokenRepository refreshTokenRepository,
+            PasswordEncoder passwordEncoder,
+            JwtUtil jwtUtil) {
+        this.usuarioRepository = usuarioRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
+    }
+
+    @Transactional(readOnly = true)
+    public List<usuarioDTO> obtenerTodo() {
+        return usuarioRepository.findAll().stream().map(this::convertirADTO).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public usuarioDTO buscarPorId(Long id) {
+        return convertirADTO(usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El usuario no existe")));
+    }
+
+    @Transactional(readOnly = true)
+    public usuarioDTO buscarPorCorreo(String correo) {
+        return convertirADTO(usuarioRepository.findByCorreoIgnoreCase(normalizarCorreo(correo))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El usuario no existe")));
+    }
+
+    public AuthSession registrarUsuario(registroRequestDTO dto) {
+        String correo = normalizarCorreo(dto.getCorreo());
+        if (usuarioRepository.existsByCorreoIgnoreCase(correo)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo ya está registrado");
+        }
+
+        usuario user = new usuario();
+        user.setNombreUsuario(dto.getNombreUsuario().trim());
+        user.setCorreo(correo);
+        user.setContrasena(passwordEncoder.encode(dto.getContrasena()));
+        user.setRol("USER");
+
+        return crearSesion(usuarioRepository.save(user));
+    }
+
+    public AuthSession login(loginRequestDTO credenciales) {
+        String correo = normalizarCorreo(credenciales.getCorreo());
+        usuario user = usuarioRepository.findByCorreoIgnoreCase(correo)
+                .filter(u -> passwordEncoder.matches(credenciales.getContrasena(), u.getContrasena()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos"));
+
+        return crearSesion(user);
+    }
+
+    public AuthSession renovarToken(String refreshJwt) {
+        if (refreshJwt == null || !jwtUtil.validarRefreshToken(refreshJwt)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La sesión venció. Inicia sesión nuevamente.");
+        }
+
+        Claims claims = jwtUtil.extraerClaims(refreshJwt);
+        Number userIdClaim = claims.get("idUsuario", Number.class);
+        if (userIdClaim == null || claims.getId() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token de renovación inválido");
+        }
+
+        refreshToken sesion = refreshTokenRepository.findByJtiHashAndRevocadoFalse(hash(claims.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La sesión ya no está activa"));
+        if (!sesion.getExpiraEn().isAfter(LocalDateTime.now())) {
+            sesion.setRevocado(true);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La sesión venció. Inicia sesión nuevamente.");
+        }
+
+        usuario user = usuarioRepository.findById(userIdClaim.longValue())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La cuenta ya no está disponible"));
+        sesion.setRevocado(true);
+        return crearSesion(user);
+    }
+
+    public void cerrarSesion(String refreshJwt) {
+        if (refreshJwt == null || !jwtUtil.validarRefreshToken(refreshJwt)) {
+            return;
+        }
+
+        String jti = jwtUtil.extraerClaims(refreshJwt).getId();
+        refreshTokenRepository.findByJtiHashAndRevocadoFalse(hash(jti))
+                .ifPresent(token -> token.setRevocado(true));
+    }
+
+    public void eliminarUsuario(Long id) {
+        if (!usuarioRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El usuario no existe");
+        }
+        refreshTokenRepository.deleteAllByUsuarioIdUsuario(id);
+        usuarioRepository.deleteById(id);
+    }
+
+    private AuthSession crearSesion(usuario user) {
+        String accessToken = jwtUtil.generarAccessToken(user.getIdUsuario(), user.getCorreo(), user.getRol());
+        String jti = UUID.randomUUID().toString();
+        String refreshJwt = jwtUtil.generarRefreshToken(user.getIdUsuario(), user.getCorreo(), user.getRol(), jti);
+
+        refreshToken sesion = new refreshToken();
+        sesion.setUsuario(user);
+        sesion.setJtiHash(hash(jti));
+        sesion.setExpiraEn(LocalDateTime.now().plusNanos(jwtUtil.obtenerDuracionRefresh() * 1_000_000));
+        sesion.setRevocado(false);
+        refreshTokenRepository.save(sesion);
+
+        authResponseDTO respuesta = new authResponseDTO();
+        respuesta.setToken(accessToken);
+        respuesta.setIdUsuario(user.getIdUsuario());
+        respuesta.setNombreUsuario(user.getNombreUsuario());
+        respuesta.setCorreo(user.getCorreo());
+        respuesta.setRol(user.getRol());
+
+        return new AuthSession(respuesta, refreshJwt);
+    }
+
+    private String hash(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 no está disponible", e);
+        }
+    }
+
+    private String normalizarCorreo(String correo) {
+        return correo == null ? "" : correo.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private usuarioDTO convertirADTO(usuario user) {
+        usuarioDTO dto = new usuarioDTO();
+        dto.setIdUsuario(user.getIdUsuario());
+        dto.setNombreUsuario(user.getNombreUsuario());
+        dto.setCorreo(user.getCorreo());
+        dto.setRol(user.getRol());
+        return dto;
+    }
+}
+</file>
+
+<file path="juegotodo/src/main/resources/application.properties">
+# Lee variables locales desde .env. En Render se configuran en Environment.
+spring.config.import=optional:file:.env[.properties],optional:file:juegotodo/.env[.properties]
+
+# Conexión a PostgreSQL en Neon
+spring.datasource.url=${DB_URL}
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
+spring.datasource.hikari.maximum-pool-size=5
+
+# Hibernate / JPA (crea y actualiza las tablas en Neon automáticamente)
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+spring.jpa.open-in-view=false
+
+# Puerto y orígenes CORS permitidos para el frontend
+server.port=${PORT:8080}
+app.cors.allowed-origins=${CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
+
+# Configuración JWT
+jwt.secret=${JWT_SECRET}
+jwt.expiration=${JWT_EXPIRATION:900000}
+jwt.refresh-expiration=${JWT_REFRESH_EXPIRATION:604800000}
+auth.refresh-cookie-secure=${AUTH_REFRESH_COOKIE_SECURE:false}
+auth.refresh-cookie-same-site=${AUTH_REFRESH_COOKIE_SAME_SITE:Lax}
+
+# Swagger UI
+springdoc.swagger-ui.path=/swagger-ui.html
+</file>
+
+<file path="juegotodo/src/main/resources/productos-iniciales.json">
+[
+  {
+    "nombre": "The Witcher 3: Wild Hunt",
+    "categoria": "HISTORIA",
+    "precio": 8990,
+    "descripcion": "Juego de rol de mundo abierto en un universo de fantasía oscura.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/292030/header.jpg",
+    "linkTiendaOficial": "https://www.thewitcher.com/"
+  },
+  {
+    "nombre": "God of War Ragnarök",
+    "categoria": "HISTORIA",
+    "precio": 38990,
+    "descripcion": "Kratos y Atreus se embarcan en un viaje mítico por los Nueve Reinos.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2322010/header.jpg",
+    "linkTiendaOficial": "https://www.playstation.com/games/god-of-war-ragnarok/"
+  },
+  {
+    "nombre": "Cyberpunk 2077",
+    "categoria": "HISTORIA",
+    "precio": 18990,
+    "descripcion": "RPG de acción y aventura en mundo abierto ambientado en Night City.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/header.jpg",
+    "linkTiendaOficial": "https://www.cyberpunk.net/"
+  },
+  {
+    "nombre": "The Last of Us Part I",
+    "categoria": "HISTORIA",
+    "precio": 32990,
+    "descripcion": "Acompaña a Joel y Ellie en un viaje inolvidable por un mundo postapocalíptico.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1888930/header.jpg",
+    "linkTiendaOficial": "https://www.playstation.com/games/the-last-of-us-part-i/"
+  },
+  {
+    "nombre": "God of War",
+    "categoria": "HISTORIA",
+    "precio": 17990,
+    "descripcion": "Kratos inicia una nueva vida en las tierras hostiles de la mitología nórdica.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1593500/header.jpg",
+    "linkTiendaOficial": "https://www.playstation.com/games/god-of-war/"
+  },
+  {
+    "nombre": "Horizon Forbidden West",
+    "categoria": "HISTORIA",
+    "precio": 34990,
+    "descripcion": "Explora tierras lejanas y enfréntate a máquinas colosales junto a Aloy.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2420110/header.jpg",
+    "linkTiendaOficial": "https://www.playstation.com/games/horizon-forbidden-west/"
+  },
+  {
+    "nombre": "Ghost of Tsushima DIRECTOR'S CUT",
+    "categoria": "HISTORIA",
+    "precio": 36990,
+    "descripcion": "Forja un nuevo camino y lucha por la libertad de Tsushima en el Japón feudal.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2215430/header.jpg",
+    "linkTiendaOficial": "https://www.playstation.com/games/ghost-of-tsushima/"
+  },
+  {
+    "nombre": "Detroit: Become Human",
+    "categoria": "HISTORIA",
+    "precio": 11990,
+    "descripcion": "Decide el destino de los androides y la humanidad en una aventura narrativa.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1222140/header.jpg",
+    "linkTiendaOficial": "https://www.quanticdream.com/en/detroit-become-human"
+  },
+  {
+    "nombre": "A Plague Tale: Requiem",
+    "categoria": "HISTORIA",
+    "precio": 16990,
+    "descripcion": "Amicia y Hugo emprenden un viaje desesperado hacia una isla profetizada.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1182900/header.jpg",
+    "linkTiendaOficial": "https://www.focus-entmt.com/en/games/a-plague-tale-requiem"
+  },
+  {
+    "nombre": "Baldur's Gate 3",
+    "categoria": "HISTORIA",
+    "precio": 34990,
+    "descripcion": "RPG narrativo de nueva generación ambientado en los Reinos Olvidados.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1086940/header.jpg",
+    "linkTiendaOficial": "https://baldursgate3.game/"
+  },
+  {
+    "nombre": "Red Dead Redemption 2",
+    "categoria": "ACCION",
+    "precio": 16990,
+    "descripcion": "Épica historia de forajidos en el corazón de América.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/header.jpg",
+    "linkTiendaOficial": "https://www.rockstargames.com/reddeadredemption2/"
+  },
+  {
+    "nombre": "Grand Theft Auto V",
+    "categoria": "ACCION",
+    "precio": 11990,
+    "descripcion": "Acción en mundo abierto en la ciudad de Los Santos.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/271590/header.jpg",
+    "linkTiendaOficial": "https://www.rockstargames.com/gta-v"
+  },
+  {
+    "nombre": "Elden Ring",
+    "categoria": "ACCION",
+    "precio": 31990,
+    "descripcion": "RPG de acción y fantasía oscura en las Tierras Intermedias.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/header.jpg",
+    "linkTiendaOficial": "https://en.bandainamcoent.eu/elden-ring/elden-ring"
+  },
+  {
+    "nombre": "Marvel's Spider-Man Remastered",
+    "categoria": "ACCION",
+    "precio": 25990,
+    "descripcion": "Balanceate por Nueva York y combate el crimen como Peter Parker.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1817070/header.jpg",
+    "linkTiendaOficial": "https://www.playstation.com/games/marvels-spider-man-remastered/"
+  },
+  {
+    "nombre": "Sekiro: Shadows Die Twice",
+    "categoria": "ACCION",
+    "precio": 24990,
+    "descripcion": "Ábrete camino a golpe de katana en el Japón de la era Sengoku.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/814380/header.jpg",
+    "linkTiendaOficial": "https://www.sekirothegame.com/"
+  },
+  {
+    "nombre": "Resident Evil 4",
+    "categoria": "ACCION",
+    "precio": 21990,
+    "descripcion": "Sobrevive al horror en una aldea europea en la misión de rescate de Leon S. Kennedy.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2050650/header.jpg",
+    "linkTiendaOficial": "https://www.residentevil.com/re4/"
+  },
+  {
+    "nombre": "Devil May Cry 5",
+    "categoria": "ACCION",
+    "precio": 8990,
+    "descripcion": "Acción frenética cazando demonios con Dante, Nero y V.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/601150/header.jpg",
+    "linkTiendaOficial": "https://www.devilmaycry5.com/"
+  },
+  {
+    "nombre": "Batman: Arkham Knight",
+    "categoria": "ACCION",
+    "precio": 4990,
+    "descripcion": "Conduce el Batimóvil y defiende Ciudad Gótica en el cierre de la trilogía Arkham.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/208650/header.jpg",
+    "linkTiendaOficial": "https://www.warnerbrosgames.com/"
+  },
+  {
+    "nombre": "Hogwarts Legacy",
+    "categoria": "ACCION",
+    "precio": 17990,
+    "descripcion": "RPG de acción en mundo abierto ambientado en el mundo mágico del siglo XIX.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/990080/header.jpg",
+    "linkTiendaOficial": "https://www.hogwartslegacy.com/"
+  },
+  {
+    "nombre": "Days Gone",
+    "categoria": "ACCION",
+    "precio": 12990,
+    "descripcion": "Recorre en motocicleta un mundo devastado por hordas de engendros.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1259420/header.jpg",
+    "linkTiendaOficial": "https://www.playstation.com/games/days-gone/"
+  },
+  {
+    "nombre": "EA SPORTS FC 25",
+    "categoria": "DEPORTE",
+    "precio": 24990,
+    "descripcion": "Fútbol mundial con modo Rush 5v5, Ultimate Team y las mejores ligas oficiales.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2669320/header.jpg",
+    "linkTiendaOficial": "https://www.ea.com/games/ea-sports-fc/fc-25"
+  },
+  {
+    "nombre": "Forza Horizon 5",
+    "categoria": "DEPORTE",
+    "precio": 22990,
+    "descripcion": "Festival de automovilismo y carreras en mundo abierto por los paisajes de México.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1551360/header.jpg",
+    "linkTiendaOficial": "https://forza.net/horizon"
+  },
+  {
+    "nombre": "Assetto Corsa",
+    "categoria": "DEPORTE",
+    "precio": 4990,
+    "descripcion": "Simulador de conducción realista con circuitos escaneados con láser.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/244210/header.jpg",
+    "linkTiendaOficial": "https://www.assettocorsa.it/"
+  },
+  {
+    "nombre": "NBA 2K25",
+    "categoria": "DEPORTE",
+    "precio": 21990,
+    "descripcion": "Domina la cancha con tecnología ProPLAY, Mi CARRERA y MyTEAM.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2878980/header.jpg",
+    "linkTiendaOficial": "https://nba.2k.com/"
+  },
+  {
+    "nombre": "F1 24",
+    "categoria": "DEPORTE",
+    "precio": 23990,
+    "descripcion": "Compite en el Campeonato Mundial de Fórmula 1 con físicas renovadas.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2488620/header.jpg",
+    "linkTiendaOficial": "https://www.ea.com/games/f1/f1-24"
+  },
+  {
+    "nombre": "Assetto Corsa Competizione",
+    "categoria": "DEPORTE",
+    "precio": 9990,
+    "descripcion": "Simulador oficial del campeonato GT World Challenge.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/805550/header.jpg",
+    "linkTiendaOficial": "https://www.assettocorsa.it/competizione/"
+  },
+  {
+    "nombre": "EA SPORTS WRC",
+    "categoria": "DEPORTE",
+    "precio": 15990,
+    "descripcion": "Videojuego oficial del Campeonato Mundial de Rally de la FIA.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1849250/header.jpg",
+    "linkTiendaOficial": "https://www.ea.com/games/ea-sports-wrc"
+  },
+  {
+    "nombre": "WWE 2K24",
+    "categoria": "DEPORTE",
+    "precio": 18990,
+    "descripcion": "Revive los combates más emblemáticos de WrestleMania con superestrellas históricas.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2315690/header.jpg",
+    "linkTiendaOficial": "https://wwe.2k.com/"
+  },
+  {
+    "nombre": "TopSpin 2K25",
+    "categoria": "DEPORTE",
+    "precio": 16990,
+    "descripcion": "Compite en los cuatro torneos Grand Slam con leyendas del tenis mundial.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1785650/header.jpg",
+    "linkTiendaOficial": "https://topspin.2k.com/"
+  },
+  {
+    "nombre": "BeamNG.drive",
+    "categoria": "DEPORTE",
+    "precio": 12990,
+    "descripcion": "Simulador de vehículos con físicas de cuerpos blandos en tiempo real.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/284160/header.jpg",
+    "linkTiendaOficial": "https://www.beamng.com/"
+  },
+  {
+    "nombre": "Call of Duty: Modern Warfare II",
+    "categoria": "SHOOTERS",
+    "precio": 27990,
+    "descripcion": "Combate táctico en primera persona junto a la Fuerza Operativa 141.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1938090/header.jpg",
+    "linkTiendaOficial": "https://www.callofduty.com/modernwarfare2"
+  },
+  {
+    "nombre": "Tom Clancy's Rainbow Six Siege",
+    "categoria": "SHOOTERS",
+    "precio": 7990,
+    "descripcion": "Shooter táctico 5v5 basado en estrategia, destrucción y trabajo en equipo.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/359550/header.jpg",
+    "linkTiendaOficial": "https://www.ubisoft.com/game/rainbow-six/siege"
+  },
+  {
+    "nombre": "DOOM Eternal",
+    "categoria": "SHOOTERS",
+    "precio": 9990,
+    "descripcion": "Combate frenético en primera persona como el DOOM Slayer.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/782330/header.jpg",
+    "linkTiendaOficial": "https://slayersclub.bethesda.net/"
+  },
+  {
+    "nombre": "Battlefield V",
+    "categoria": "SHOOTERS",
+    "precio": 6990,
+    "descripcion": "Batallas multijugador masivas ambientadas en la Segunda Guerra Mundial.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1238810/header.jpg",
+    "linkTiendaOficial": "https://www.ea.com/games/battlefield/battlefield-5"
+  },
+  {
+    "nombre": "Battlefield 1",
+    "categoria": "SHOOTERS",
+    "precio": 5990,
+    "descripcion": "Vive los albores de la guerra total en escenarios de la Primera Guerra Mundial.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1238840/header.jpg",
+    "linkTiendaOficial": "https://www.ea.com/games/battlefield/battlefield-1"
+  },
+  {
+    "nombre": "Titanfall 2",
+    "categoria": "SHOOTERS",
+    "precio": 4990,
+    "descripcion": "Combate ágil como piloto y despliega titanes blindados en campaña y multijugador.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1237970/header.jpg",
+    "linkTiendaOficial": "https://www.ea.com/games/titanfall/titanfall-2"
+  },
+  {
+    "nombre": "Metro Exodus",
+    "categoria": "SHOOTERS",
+    "precio": 6990,
+    "descripcion": "Shooter en primera persona de supervivencia por la Rusia postapocalíptica.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/412020/header.jpg",
+    "linkTiendaOficial": "https://www.metrothegame.com/"
+  },
+  {
+    "nombre": "Ready or Not",
+    "categoria": "SHOOTERS",
+    "precio": 21990,
+    "descripcion": "Shooter táctico realista en el que lideras un escuadrón SWAT en operativos críticos.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1144200/header.jpg",
+    "linkTiendaOficial": "https://voidinteractive.net/"
+  },
+  {
+    "nombre": "Hell Let Loose",
+    "categoria": "SHOOTERS",
+    "precio": 18990,
+    "descripcion": "Shooter bélico realista 50 contra 50 con infantería, tanques y artillería.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/686810/header.jpg",
+    "linkTiendaOficial": "https://www.hellletloose.com/"
+  },
+  {
+    "nombre": "Borderlands 3",
+    "categoria": "SHOOTERS",
+    "precio": 7990,
+    "descripcion": "Shooter looter cooperativo con millones de armas y acción desenfrenada.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/397540/header.jpg",
+    "linkTiendaOficial": "https://borderlands.2k.com/"
+  },
+  {
+    "nombre": "Minecraft",
+    "categoria": "MULTIJUGADOR",
+    "precio": 15990,
+    "descripcion": "Construye, explora y sobrevive en un mundo de bloques junto a tus amigos.",
+    "oferta": false,
+    "imagenUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQoApDK5-Eb15dkriejVf1RxBU05Z5sUrDwBqgc9-vkQ&s=10",
+    "linkTiendaOficial": "https://www.minecraft.net/"
+  },
+  {
+    "nombre": "It Takes Two",
+    "categoria": "MULTIJUGADOR",
+    "precio": 11990,
+    "descripcion": "Aventura cooperativa diseñada exclusivamente para jugar entre dos.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1426210/header.jpg",
+    "linkTiendaOficial": "https://www.ea.com/games/it-takes-two"
+  },
+  {
+    "nombre": "Left 4 Dead 2",
+    "categoria": "MULTIJUGADOR",
+    "precio": 3990,
+    "descripcion": "Cooperativo de supervivencia zombi para hasta 4 jugadores.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/550/header.jpg",
+    "linkTiendaOficial": "https://www.l4d.com/"
+  },
+  {
+    "nombre": "Terraria",
+    "categoria": "MULTIJUGADOR",
+    "precio": 4990,
+    "descripcion": "Cava, lucha, explora y construye en un mundo de aventuras 2D en cooperativo.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/header.jpg",
+    "linkTiendaOficial": "https://terraria.org/"
+  },
+  {
+    "nombre": "Lethal Company",
+    "categoria": "MULTIJUGADOR",
+    "precio": 5990,
+    "descripcion": "Recolecta chatarra en lunas abandonadas en este terror cooperativo con chat de voz.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1966720/header.jpg",
+    "linkTiendaOficial": "https://store.steampowered.com/app/1966720/Lethal_Company/"
+  },
+  {
+    "nombre": "Phasmophobia",
+    "categoria": "MULTIJUGADOR",
+    "precio": 9990,
+    "descripcion": "Terror psicológico cooperativo para 4 jugadores donde investigas actividad paranormal.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/739630/header.jpg",
+    "linkTiendaOficial": "https://kineticgames.co.uk/"
+  },
+  {
+    "nombre": "Dead by Daylight",
+    "categoria": "MULTIJUGADOR",
+    "precio": 7990,
+    "descripcion": "Multijugador de terror asimétrico 4 contra 1 donde un asesino persigue a cuatro supervivientes.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/381210/header.jpg",
+    "linkTiendaOficial": "https://deadbydaylight.com/"
+  },
+  {
+    "nombre": "Rust",
+    "categoria": "MULTIJUGADOR",
+    "precio": 19990,
+    "descripcion": "Supervivencia multijugador en mundo abierto donde debes construir, saquear y resistir.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/252490/header.jpg",
+    "linkTiendaOficial": "https://rust.facepunch.com/"
+  },
+  {
+    "nombre": "Sea of Thieves",
+    "categoria": "MULTIJUGADOR",
+    "precio": 16990,
+    "descripcion": "Navega, busca tesoros y combate en altamar junto a tu tripulación pirata.",
+    "oferta": false,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1172620/header.jpg",
+    "linkTiendaOficial": "https://www.seaofthieves.com/"
+  },
+  {
+    "nombre": "A Way Out",
+    "categoria": "MULTIJUGADOR",
+    "precio": 5990,
+    "descripcion": "Aventura cooperativa en pantalla dividida donde dos prisioneros planean su fuga.",
+    "oferta": true,
+    "imagenUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1222700/header.jpg",
+    "linkTiendaOficial": "https://www.ea.com/games/a-way-out"
+  },
+  {
+    "nombre": "Grand Theft Auto VI",
+    "categoria": "ACCION",
+    "precio": 59990,
+    "descripcion": "Bienvenido de vuelta a Vice City. Reserva el lanzamiento más esperado.",
+    "oferta": true,
+    "imagenUrl": "/img/gta.png",
+    "linkTiendaOficial": "https://www.rockstargames.com/VI"
+  },
+  {
+    "nombre": "EA Sports FC 27",
+    "categoria": "DEPORTE",
+    "precio": 49990,
+    "descripcion": "La nueva era del fútbol mundial con hipermovimiento y ligas oficiales.",
+    "oferta": true,
+    "imagenUrl": "https://sm.ign.com/ign_latam/screenshot/default/ea27mbappe_k4mn.jpg",
+    "linkTiendaOficial": "https://www.ea.com/games/ea-sports-fc"
+  },
+  {
+    "nombre": "Forza Horizon 6",
+    "categoria": "DEPORTE",
+    "precio": 44990,
+    "descripcion": "Velocidad sin límites y mundo abierto con gráficos de última generación.",
+    "oferta": false,
+    "imagenUrl": "https://i.ytimg.com/vi/9fxR3p1TtE0/maxresdefault.jpg",
+    "linkTiendaOficial": "https://forza.net/"
+  },
+  {
+    "nombre": "Assassin's Creed Shadows",
+    "categoria": "ACCION",
+    "precio": 38990,
+    "descripcion": "Vive las historias entrelazadas de Naoe y Yasuke en el Japón feudal.",
+    "oferta": true,
+    "imagenUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202412/2018/f5a4f3f89d83a53b6ce319816637fb358e4880b7505ee37d.jpg",
+    "linkTiendaOficial": "https://www.ubisoft.com/game/assassins-creed/shadows"
+  },
+  {
+    "nombre": "The Legend of Zelda: Ocarina of Time",
+    "categoria": "HISTORIA",
+    "precio": 29990,
+    "descripcion": "Una aventura legendaria a través del tiempo en el reino de Hyrule.",
+    "oferta": false,
+    "imagenUrl": "https://nosdicengamers.com/wp-content/uploads/2026/11/16x9_PDP_NSwitch2_TloZOcarinaOfTime_AnniLogo_image1600w.jpg",
+    "linkTiendaOficial": "https://www.nintendo.com/"
+  }
+]
+</file>
+
+<file path="juegotodo/src/test/java/com/juego_todo/juegotodo/ApiIntegracionTests.java">
+package com.juego_todo.juegotodo;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.juego_todo.model.categoria;
+import com.juego_todo.model.producto;
+import com.juego_todo.model.usuario;
+import com.juego_todo.repository.categoriaRepository;
+import com.juego_todo.repository.favoritoRepository;
+import com.juego_todo.repository.productoRepository;
+import com.juego_todo.repository.refreshTokenRepository;
+import com.juego_todo.repository.usuarioRepository;
+
+import jakarta.servlet.http.Cookie;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class ApiIntegracionTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private categoriaRepository categoriaRepository;
+
+    @Autowired
+    private productoRepository productoRepository;
+
+    @Autowired
+    private usuarioRepository usuarioRepository;
+
+    @Autowired
+    private favoritoRepository favoritoRepository;
+
+    @Autowired
+    private refreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private Long idCategoria;
+    private Long idProducto;
+
+    @BeforeEach
+    void prepararCatalogo() {
+        refreshTokenRepository.deleteAll();
+        favoritoRepository.deleteAll();
+        usuarioRepository.deleteAll();
+        productoRepository.deleteAll();
+        categoriaRepository.deleteAll();
+
+        categoria categoria = new categoria();
+        categoria.setNombreCategoria("HISTORIA");
+        idCategoria = categoriaRepository.save(categoria).getIdCategoria();
+
+        producto producto = new producto();
+        producto.setCategoria(categoriaRepository.findById(idCategoria).orElseThrow());
+        producto.setNombre("Juego de integración");
+        producto.setPrecio(19990.0);
+        producto.setDescripcion("Producto de prueba de integración");
+        producto.setOferta(false);
+        producto = productoRepository.save(producto);
+        idProducto = producto.getIdProducto();
+    }
+
+    @Test
+    void registroNoPermiteElegirRolYLasRutasDeEscrituraRequierenAdmin() throws Exception {
+        MvcResult registro = mockMvc.perform(post("/api/usuarios/registro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "nombreUsuario", "Usuario",
+                                "correo", "usuario@example.cl",
+                                "contrasena", "clave-segura-123",
+                                "rol", "ADMIN"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rol").value("USER"))
+                .andReturn();
+
+        String token = objectMapper.readTree(registro.getResponse().getContentAsString()).get("token").asText();
+        mockMvc.perform(post("/api/productos")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(productoJson("Juego nuevo")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminPuedeCrearProductoYLaApiDevuelveLocation() throws Exception {
+        usuario admin = crearUsuario("admin@example.cl", "ADMIN");
+        String token = iniciarSesion(admin.getCorreo());
+
+        mockMvc.perform(post("/api/productos")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(productoJson("Juego creado")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nombre").value("Juego creado"))
+                .andExpect(result -> org.junit.jupiter.api.Assertions.assertNotNull(
+                        result.getResponse().getHeader("Location")));
+    }
+
+    @Test
+    void refreshCookieSeRotaYNoPuedeReutilizarse() throws Exception {
+        MvcResult registro = mockMvc.perform(post("/api/usuarios/registro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "nombreUsuario", "Ana",
+                                "correo", "ana@example.cl",
+                                "contrasena", "clave-segura-123"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Cookie refreshAnterior = registro.getResponse().getCookie("JT_REFRESH");
+        org.junit.jupiter.api.Assertions.assertNotNull(refreshAnterior);
+
+        MvcResult renovacion = mockMvc.perform(post("/api/usuarios/renovar").cookie(refreshAnterior))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie refreshNuevo = renovacion.getResponse().getCookie("JT_REFRESH");
+        org.junit.jupiter.api.Assertions.assertNotNull(refreshNuevo);
+        org.junit.jupiter.api.Assertions.assertNotEquals(refreshAnterior.getValue(), refreshNuevo.getValue());
+
+        mockMvc.perform(post("/api/usuarios/renovar").cookie(refreshAnterior))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void usuarioSoloVeSusFavoritos() throws Exception {
+        String tokenAna = registrarYObtenerToken("ana@example.cl", "Ana");
+        mockMvc.perform(post("/api/favoritos")
+                        .header("Authorization", "Bearer " + tokenAna)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("idProducto", idProducto))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.idProducto").value(idProducto.intValue()));
+
+        String tokenBea = registrarYObtenerToken("bea@example.cl", "Bea");
+        mockMvc.perform(get("/api/favoritos").header("Authorization", "Bearer " + tokenBea))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    private String registrarYObtenerToken(String correo, String nombre) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/usuarios/registro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "nombreUsuario", nombre,
+                                "correo", correo,
+                                "contrasena", "clave-segura-123"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+    }
+
+    private usuario crearUsuario(String correo, String rol) {
+        usuario usuario = new usuario();
+        usuario.setNombreUsuario("Administrador");
+        usuario.setCorreo(correo);
+        usuario.setContrasena(passwordEncoder.encode("password"));
+        usuario.setRol(rol);
+        return usuarioRepository.save(usuario);
+    }
+
+    private String iniciarSesion(String correo) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/usuarios/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "correo", correo,
+                                "contrasena", "password"))))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+        return body.get("token").asText();
+    }
+
+    private String productoJson(String nombre) throws Exception {
+        return objectMapper.writeValueAsString(Map.of(
+                "idCategoria", idCategoria,
+                "nombre", nombre,
+                "precio", 24990,
+                "descripcion", "Juego de ejemplo",
+                "oferta", false,
+                "imagenUrl", "https://example.cl/juego.jpg",
+                "linkTiendaOficial", "https://example.cl/tienda"));
+    }
+}
+</file>
+
+<file path="juegotodo/src/test/java/com/juego_todo/juegotodo/JuegotodoApplicationTests.java">
+package com.juego_todo.juegotodo;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+@SpringBootTest
+@ActiveProfiles("test")
+class JuegotodoApplicationTests {
+
+	@Test
+	void contextLoads() {
+	}
+
+}
+</file>
+
+<file path="juegotodo/src/test/resources/application-test.properties">
+spring.datasource.url=jdbc:h2:mem:juegotodo-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+spring.datasource.username=sa
+spring.datasource.password=
+spring.datasource.driver-class-name=org.h2.Driver
+spring.jpa.hibernate.ddl-auto=create-drop
+spring.jpa.show-sql=false
+spring.jpa.open-in-view=false
+jwt.secret=integration-test-only-secret-with-more-than-32-bytes
+jwt.expiration=900000
+jwt.refresh-expiration=604800000
+app.cors.allowed-origins=http://localhost:5173
+auth.refresh-cookie-secure=false
+auth.refresh-cookie-same-site=Lax
+</file>
+
+<file path="juegotodo/.dockerignore">
+target/
+.env
+.git
+.gitignore
+*.md
+</file>
+
+<file path="juegotodo/.env.example">
+# Copia este archivo a .env y reemplaza los valores localmente.
+DB_URL=jdbc:postgresql://HOST/BASE?sslmode=require
+DB_USERNAME=USUARIO
+DB_PASSWORD=CONTRASENA
+JWT_SECRET=CAMBIA_POR_UN_SECRETO_ALEATORIO_DE_AL_MENOS_32_CARACTERES
+JWT_EXPIRATION=900000
+JWT_REFRESH_EXPIRATION=604800000
+CORS_ORIGINS=http://localhost:5173
+AUTH_REFRESH_COOKIE_SECURE=false
+AUTH_REFRESH_COOKIE_SAME_SITE=Lax
+</file>
+
+<file path="juegotodo/.gitattributes">
+/mvnw text eol=lf
+*.cmd text eol=crlf
+</file>
+
+<file path="juegotodo/.gitignore">
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+.env
+.env.*
+!.env.example
+target/
+.idea/
+*.iml
+</file>
+
+<file path="juegotodo/Dockerfile">
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+ENV JAVA_TOOL_OPTIONS="-Xmx384m -Xms128m"
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]
+</file>
+
+<file path="juegotodo/mvnw">
+#!/bin/sh
+# ----------------------------------------------------------------------------
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# ----------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------
+# Apache Maven Wrapper startup batch script, version 3.3.4
+#
+# Optional ENV vars
+# -----------------
+#   JAVA_HOME - location of a JDK home dir, required when download maven via java source
+#   MVNW_REPOURL - repo url base for downloading maven distribution
+#   MVNW_USERNAME/MVNW_PASSWORD - user and password for downloading maven
+#   MVNW_VERBOSE - true: enable verbose log; debug: trace the mvnw script; others: silence the output
+# ----------------------------------------------------------------------------
+
+set -euf
+[ "${MVNW_VERBOSE-}" != debug ] || set -x
+
+# OS specific support.
+native_path() { printf %s\\n "$1"; }
+case "$(uname)" in
+CYGWIN* | MINGW*)
+  [ -z "${JAVA_HOME-}" ] || JAVA_HOME="$(cygpath --unix "$JAVA_HOME")"
+  native_path() { cygpath --path --windows "$1"; }
+  ;;
+esac
+
+# set JAVACMD and JAVACCMD
+set_java_home() {
+  # For Cygwin and MinGW, ensure paths are in Unix format before anything is touched
+  if [ -n "${JAVA_HOME-}" ]; then
+    if [ -x "$JAVA_HOME/jre/sh/java" ]; then
+      # IBM's JDK on AIX uses strange locations for the executables
+      JAVACMD="$JAVA_HOME/jre/sh/java"
+      JAVACCMD="$JAVA_HOME/jre/sh/javac"
+    else
+      JAVACMD="$JAVA_HOME/bin/java"
+      JAVACCMD="$JAVA_HOME/bin/javac"
+
+      if [ ! -x "$JAVACMD" ] || [ ! -x "$JAVACCMD" ]; then
+        echo "The JAVA_HOME environment variable is not defined correctly, so mvnw cannot run." >&2
+        echo "JAVA_HOME is set to \"$JAVA_HOME\", but \"\$JAVA_HOME/bin/java\" or \"\$JAVA_HOME/bin/javac\" does not exist." >&2
+        return 1
+      fi
+    fi
+  else
+    JAVACMD="$(
+      'set' +e
+      'unset' -f command 2>/dev/null
+      'command' -v java
+    )" || :
+    JAVACCMD="$(
+      'set' +e
+      'unset' -f command 2>/dev/null
+      'command' -v javac
+    )" || :
+
+    if [ ! -x "${JAVACMD-}" ] || [ ! -x "${JAVACCMD-}" ]; then
+      echo "The java/javac command does not exist in PATH nor is JAVA_HOME set, so mvnw cannot run." >&2
+      return 1
+    fi
+  fi
+}
+
+# hash string like Java String::hashCode
+hash_string() {
+  str="${1:-}" h=0
+  while [ -n "$str" ]; do
+    char="${str%"${str#?}"}"
+    h=$(((h * 31 + $(LC_CTYPE=C printf %d "'$char")) % 4294967296))
+    str="${str#?}"
+  done
+  printf %x\\n $h
+}
+
+verbose() { :; }
+[ "${MVNW_VERBOSE-}" != true ] || verbose() { printf %s\\n "${1-}"; }
+
+die() {
+  printf %s\\n "$1" >&2
+  exit 1
+}
+
+trim() {
+  # MWRAPPER-139:
+  #   Trims trailing and leading whitespace, carriage returns, tabs, and linefeeds.
+  #   Needed for removing poorly interpreted newline sequences when running in more
+  #   exotic environments such as mingw bash on Windows.
+  printf "%s" "${1}" | tr -d '[:space:]'
+}
+
+scriptDir="$(dirname "$0")"
+scriptName="$(basename "$0")"
+
+# parse distributionUrl and optional distributionSha256Sum, requires .mvn/wrapper/maven-wrapper.properties
+while IFS="=" read -r key value; do
+  case "${key-}" in
+  distributionUrl) distributionUrl=$(trim "${value-}") ;;
+  distributionSha256Sum) distributionSha256Sum=$(trim "${value-}") ;;
+  esac
+done <"$scriptDir/.mvn/wrapper/maven-wrapper.properties"
+[ -n "${distributionUrl-}" ] || die "cannot read distributionUrl property in $scriptDir/.mvn/wrapper/maven-wrapper.properties"
+
+case "${distributionUrl##*/}" in
+maven-mvnd-*bin.*)
+  MVN_CMD=mvnd.sh _MVNW_REPO_PATTERN=/maven/mvnd/
+  case "${PROCESSOR_ARCHITECTURE-}${PROCESSOR_ARCHITEW6432-}:$(uname -a)" in
+  *AMD64:CYGWIN* | *AMD64:MINGW*) distributionPlatform=windows-amd64 ;;
+  :Darwin*x86_64) distributionPlatform=darwin-amd64 ;;
+  :Darwin*arm64) distributionPlatform=darwin-aarch64 ;;
+  :Linux*x86_64*) distributionPlatform=linux-amd64 ;;
+  *)
+    echo "Cannot detect native platform for mvnd on $(uname)-$(uname -m), use pure java version" >&2
+    distributionPlatform=linux-amd64
+    ;;
+  esac
+  distributionUrl="${distributionUrl%-bin.*}-$distributionPlatform.zip"
+  ;;
+maven-mvnd-*) MVN_CMD=mvnd.sh _MVNW_REPO_PATTERN=/maven/mvnd/ ;;
+*) MVN_CMD="mvn${scriptName#mvnw}" _MVNW_REPO_PATTERN=/org/apache/maven/ ;;
+esac
+
+# apply MVNW_REPOURL and calculate MAVEN_HOME
+# maven home pattern: ~/.m2/wrapper/dists/{apache-maven-<version>,maven-mvnd-<version>-<platform>}/<hash>
+[ -z "${MVNW_REPOURL-}" ] || distributionUrl="$MVNW_REPOURL$_MVNW_REPO_PATTERN${distributionUrl#*"$_MVNW_REPO_PATTERN"}"
+distributionUrlName="${distributionUrl##*/}"
+distributionUrlNameMain="${distributionUrlName%.*}"
+distributionUrlNameMain="${distributionUrlNameMain%-bin}"
+MAVEN_USER_HOME="${MAVEN_USER_HOME:-${HOME}/.m2}"
+MAVEN_HOME="${MAVEN_USER_HOME}/wrapper/dists/${distributionUrlNameMain-}/$(hash_string "$distributionUrl")"
+
+exec_maven() {
+  unset MVNW_VERBOSE MVNW_USERNAME MVNW_PASSWORD MVNW_REPOURL || :
+  exec "$MAVEN_HOME/bin/$MVN_CMD" "$@" || die "cannot exec $MAVEN_HOME/bin/$MVN_CMD"
+}
+
+if [ -d "$MAVEN_HOME" ]; then
+  verbose "found existing MAVEN_HOME at $MAVEN_HOME"
+  exec_maven "$@"
+fi
+
+case "${distributionUrl-}" in
+*?-bin.zip | *?maven-mvnd-?*-?*.zip) ;;
+*) die "distributionUrl is not valid, must match *-bin.zip or maven-mvnd-*.zip, but found '${distributionUrl-}'" ;;
+esac
+
+# prepare tmp dir
+if TMP_DOWNLOAD_DIR="$(mktemp -d)" && [ -d "$TMP_DOWNLOAD_DIR" ]; then
+  clean() { rm -rf -- "$TMP_DOWNLOAD_DIR"; }
+  trap clean HUP INT TERM EXIT
+else
+  die "cannot create temp dir"
+fi
+
+mkdir -p -- "${MAVEN_HOME%/*}"
+
+# Download and Install Apache Maven
+verbose "Couldn't find MAVEN_HOME, downloading and installing it ..."
+verbose "Downloading from: $distributionUrl"
+verbose "Downloading to: $TMP_DOWNLOAD_DIR/$distributionUrlName"
+
+# select .zip or .tar.gz
+if ! command -v unzip >/dev/null; then
+  distributionUrl="${distributionUrl%.zip}.tar.gz"
+  distributionUrlName="${distributionUrl##*/}"
+fi
+
+# verbose opt
+__MVNW_QUIET_WGET=--quiet __MVNW_QUIET_CURL=--silent __MVNW_QUIET_UNZIP=-q __MVNW_QUIET_TAR=''
+[ "${MVNW_VERBOSE-}" != true ] || __MVNW_QUIET_WGET='' __MVNW_QUIET_CURL='' __MVNW_QUIET_UNZIP='' __MVNW_QUIET_TAR=v
+
+# normalize http auth
+case "${MVNW_PASSWORD:+has-password}" in
+'') MVNW_USERNAME='' MVNW_PASSWORD='' ;;
+has-password) [ -n "${MVNW_USERNAME-}" ] || MVNW_USERNAME='' MVNW_PASSWORD='' ;;
+esac
+
+if [ -z "${MVNW_USERNAME-}" ] && command -v wget >/dev/null; then
+  verbose "Found wget ... using wget"
+  wget ${__MVNW_QUIET_WGET:+"$__MVNW_QUIET_WGET"} "$distributionUrl" -O "$TMP_DOWNLOAD_DIR/$distributionUrlName" || die "wget: Failed to fetch $distributionUrl"
+elif [ -z "${MVNW_USERNAME-}" ] && command -v curl >/dev/null; then
+  verbose "Found curl ... using curl"
+  curl ${__MVNW_QUIET_CURL:+"$__MVNW_QUIET_CURL"} -f -L -o "$TMP_DOWNLOAD_DIR/$distributionUrlName" "$distributionUrl" || die "curl: Failed to fetch $distributionUrl"
+elif set_java_home; then
+  verbose "Falling back to use Java to download"
+  javaSource="$TMP_DOWNLOAD_DIR/Downloader.java"
+  targetZip="$TMP_DOWNLOAD_DIR/$distributionUrlName"
+  cat >"$javaSource" <<-END
+	public class Downloader extends java.net.Authenticator
+	{
+	  protected java.net.PasswordAuthentication getPasswordAuthentication()
+	  {
+	    return new java.net.PasswordAuthentication( System.getenv( "MVNW_USERNAME" ), System.getenv( "MVNW_PASSWORD" ).toCharArray() );
+	  }
+	  public static void main( String[] args ) throws Exception
+	  {
+	    setDefault( new Downloader() );
+	    java.nio.file.Files.copy( java.net.URI.create( args[0] ).toURL().openStream(), java.nio.file.Paths.get( args[1] ).toAbsolutePath().normalize() );
+	  }
+	}
+	END
+  # For Cygwin/MinGW, switch paths to Windows format before running javac and java
+  verbose " - Compiling Downloader.java ..."
+  "$(native_path "$JAVACCMD")" "$(native_path "$javaSource")" || die "Failed to compile Downloader.java"
+  verbose " - Running Downloader.java ..."
+  "$(native_path "$JAVACMD")" -cp "$(native_path "$TMP_DOWNLOAD_DIR")" Downloader "$distributionUrl" "$(native_path "$targetZip")"
+fi
+
+# If specified, validate the SHA-256 sum of the Maven distribution zip file
+if [ -n "${distributionSha256Sum-}" ]; then
+  distributionSha256Result=false
+  if [ "$MVN_CMD" = mvnd.sh ]; then
+    echo "Checksum validation is not supported for maven-mvnd." >&2
+    echo "Please disable validation by removing 'distributionSha256Sum' from your maven-wrapper.properties." >&2
+    exit 1
+  elif command -v sha256sum >/dev/null; then
+    if echo "$distributionSha256Sum  $TMP_DOWNLOAD_DIR/$distributionUrlName" | sha256sum -c - >/dev/null 2>&1; then
+      distributionSha256Result=true
+    fi
+  elif command -v shasum >/dev/null; then
+    if echo "$distributionSha256Sum  $TMP_DOWNLOAD_DIR/$distributionUrlName" | shasum -a 256 -c >/dev/null 2>&1; then
+      distributionSha256Result=true
+    fi
+  else
+    echo "Checksum validation was requested but neither 'sha256sum' or 'shasum' are available." >&2
+    echo "Please install either command, or disable validation by removing 'distributionSha256Sum' from your maven-wrapper.properties." >&2
+    exit 1
+  fi
+  if [ $distributionSha256Result = false ]; then
+    echo "Error: Failed to validate Maven distribution SHA-256, your Maven distribution might be compromised." >&2
+    echo "If you updated your Maven version, you need to update the specified distributionSha256Sum property." >&2
+    exit 1
+  fi
+fi
+
+# unzip and move
+if command -v unzip >/dev/null; then
+  unzip ${__MVNW_QUIET_UNZIP:+"$__MVNW_QUIET_UNZIP"} "$TMP_DOWNLOAD_DIR/$distributionUrlName" -d "$TMP_DOWNLOAD_DIR" || die "failed to unzip"
+else
+  tar xzf${__MVNW_QUIET_TAR:+"$__MVNW_QUIET_TAR"} "$TMP_DOWNLOAD_DIR/$distributionUrlName" -C "$TMP_DOWNLOAD_DIR" || die "failed to untar"
+fi
+
+# Find the actual extracted directory name (handles snapshots where filename != directory name)
+actualDistributionDir=""
+
+# First try the expected directory name (for regular distributions)
+if [ -d "$TMP_DOWNLOAD_DIR/$distributionUrlNameMain" ]; then
+  if [ -f "$TMP_DOWNLOAD_DIR/$distributionUrlNameMain/bin/$MVN_CMD" ]; then
+    actualDistributionDir="$distributionUrlNameMain"
+  fi
+fi
+
+# If not found, search for any directory with the Maven executable (for snapshots)
+if [ -z "$actualDistributionDir" ]; then
+  # enable globbing to iterate over items
+  set +f
+  for dir in "$TMP_DOWNLOAD_DIR"/*; do
+    if [ -d "$dir" ]; then
+      if [ -f "$dir/bin/$MVN_CMD" ]; then
+        actualDistributionDir="$(basename "$dir")"
+        break
+      fi
+    fi
+  done
+  set -f
+fi
+
+if [ -z "$actualDistributionDir" ]; then
+  verbose "Contents of $TMP_DOWNLOAD_DIR:"
+  verbose "$(ls -la "$TMP_DOWNLOAD_DIR")"
+  die "Could not find Maven distribution directory in extracted archive"
+fi
+
+verbose "Found extracted Maven distribution directory: $actualDistributionDir"
+printf %s\\n "$distributionUrl" >"$TMP_DOWNLOAD_DIR/$actualDistributionDir/mvnw.url"
+mv -- "$TMP_DOWNLOAD_DIR/$actualDistributionDir" "$MAVEN_HOME" || [ -d "$MAVEN_HOME" ] || die "fail to move MAVEN_HOME"
+
+clean || :
+exec_maven "$@"
+</file>
+
+<file path="juegotodo/mvnw.cmd">
+<# : batch portion
+@REM ----------------------------------------------------------------------------
+@REM Licensed to the Apache Software Foundation (ASF) under one
+@REM or more contributor license agreements.  See the NOTICE file
+@REM distributed with this work for additional information
+@REM regarding copyright ownership.  The ASF licenses this file
+@REM to you under the Apache License, Version 2.0 (the
+@REM "License"); you may not use this file except in compliance
+@REM with the License.  You may obtain a copy of the License at
+@REM
+@REM    http://www.apache.org/licenses/LICENSE-2.0
+@REM
+@REM Unless required by applicable law or agreed to in writing,
+@REM software distributed under the License is distributed on an
+@REM "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+@REM KIND, either express or implied.  See the License for the
+@REM specific language governing permissions and limitations
+@REM under the License.
+@REM ----------------------------------------------------------------------------
+
+@REM ----------------------------------------------------------------------------
+@REM Apache Maven Wrapper startup batch script, version 3.3.4
+@REM
+@REM Optional ENV vars
+@REM   MVNW_REPOURL - repo url base for downloading maven distribution
+@REM   MVNW_USERNAME/MVNW_PASSWORD - user and password for downloading maven
+@REM   MVNW_VERBOSE - true: enable verbose log; others: silence the output
+@REM ----------------------------------------------------------------------------
+
+@IF "%__MVNW_ARG0_NAME__%"=="" (SET __MVNW_ARG0_NAME__=%~nx0)
+@SET __MVNW_CMD__=
+@SET __MVNW_ERROR__=
+@SET __MVNW_PSMODULEP_SAVE=%PSModulePath%
+@SET PSModulePath=
+@FOR /F "usebackq tokens=1* delims==" %%A IN (`powershell -noprofile "& {$scriptDir='%~dp0'; $script='%__MVNW_ARG0_NAME__%'; icm -ScriptBlock ([Scriptblock]::Create((Get-Content -Raw '%~f0'))) -NoNewScope}"`) DO @(
+  IF "%%A"=="MVN_CMD" (set __MVNW_CMD__=%%B) ELSE IF "%%B"=="" (echo %%A) ELSE (echo %%A=%%B)
+)
+@SET PSModulePath=%__MVNW_PSMODULEP_SAVE%
+@SET __MVNW_PSMODULEP_SAVE=
+@SET __MVNW_ARG0_NAME__=
+@SET MVNW_USERNAME=
+@SET MVNW_PASSWORD=
+@IF NOT "%__MVNW_CMD__%"=="" ("%__MVNW_CMD__%" %*)
+@echo Cannot start maven from wrapper >&2 && exit /b 1
+@GOTO :EOF
+: end batch / begin powershell #>
+
+$ErrorActionPreference = "Stop"
+if ($env:MVNW_VERBOSE -eq "true") {
+  $VerbosePreference = "Continue"
+}
+
+# calculate distributionUrl, requires .mvn/wrapper/maven-wrapper.properties
+$distributionUrl = (Get-Content -Raw "$scriptDir/.mvn/wrapper/maven-wrapper.properties" | ConvertFrom-StringData).distributionUrl
+if (!$distributionUrl) {
+  Write-Error "cannot read distributionUrl property in $scriptDir/.mvn/wrapper/maven-wrapper.properties"
+}
+
+switch -wildcard -casesensitive ( $($distributionUrl -replace '^.*/','') ) {
+  "maven-mvnd-*" {
+    $USE_MVND = $true
+    $distributionUrl = $distributionUrl -replace '-bin\.[^.]*$',"-windows-amd64.zip"
+    $MVN_CMD = "mvnd.cmd"
+    break
+  }
+  default {
+    $USE_MVND = $false
+    $MVN_CMD = $script -replace '^mvnw','mvn'
+    break
+  }
+}
+
+# apply MVNW_REPOURL and calculate MAVEN_HOME
+# maven home pattern: ~/.m2/wrapper/dists/{apache-maven-<version>,maven-mvnd-<version>-<platform>}/<hash>
+if ($env:MVNW_REPOURL) {
+  $MVNW_REPO_PATTERN = if ($USE_MVND -eq $False) { "/org/apache/maven/" } else { "/maven/mvnd/" }
+  $distributionUrl = "$env:MVNW_REPOURL$MVNW_REPO_PATTERN$($distributionUrl -replace "^.*$MVNW_REPO_PATTERN",'')"
+}
+$distributionUrlName = $distributionUrl -replace '^.*/',''
+$distributionUrlNameMain = $distributionUrlName -replace '\.[^.]*$','' -replace '-bin$',''
+
+$MAVEN_M2_PATH = "$HOME/.m2"
+if ($env:MAVEN_USER_HOME) {
+  $MAVEN_M2_PATH = "$env:MAVEN_USER_HOME"
+}
+
+if (-not (Test-Path -Path $MAVEN_M2_PATH)) {
+    New-Item -Path $MAVEN_M2_PATH -ItemType Directory | Out-Null
+}
+
+$MAVEN_WRAPPER_DISTS = $null
+if ((Get-Item $MAVEN_M2_PATH).Target[0] -eq $null) {
+  $MAVEN_WRAPPER_DISTS = "$MAVEN_M2_PATH/wrapper/dists"
+} else {
+  $MAVEN_WRAPPER_DISTS = (Get-Item $MAVEN_M2_PATH).Target[0] + "/wrapper/dists"
+}
+
+$MAVEN_HOME_PARENT = "$MAVEN_WRAPPER_DISTS/$distributionUrlNameMain"
+$MAVEN_HOME_NAME = ([System.Security.Cryptography.SHA256]::Create().ComputeHash([byte[]][char[]]$distributionUrl) | ForEach-Object {$_.ToString("x2")}) -join ''
+$MAVEN_HOME = "$MAVEN_HOME_PARENT/$MAVEN_HOME_NAME"
+
+if (Test-Path -Path "$MAVEN_HOME" -PathType Container) {
+  Write-Verbose "found existing MAVEN_HOME at $MAVEN_HOME"
+  Write-Output "MVN_CMD=$MAVEN_HOME/bin/$MVN_CMD"
+  exit $?
+}
+
+if (! $distributionUrlNameMain -or ($distributionUrlName -eq $distributionUrlNameMain)) {
+  Write-Error "distributionUrl is not valid, must end with *-bin.zip, but found $distributionUrl"
+}
+
+# prepare tmp dir
+$TMP_DOWNLOAD_DIR_HOLDER = New-TemporaryFile
+$TMP_DOWNLOAD_DIR = New-Item -Itemtype Directory -Path "$TMP_DOWNLOAD_DIR_HOLDER.dir"
+$TMP_DOWNLOAD_DIR_HOLDER.Delete() | Out-Null
+trap {
+  if ($TMP_DOWNLOAD_DIR.Exists) {
+    try { Remove-Item $TMP_DOWNLOAD_DIR -Recurse -Force | Out-Null }
+    catch { Write-Warning "Cannot remove $TMP_DOWNLOAD_DIR" }
+  }
+}
+
+New-Item -Itemtype Directory -Path "$MAVEN_HOME_PARENT" -Force | Out-Null
+
+# Download and Install Apache Maven
+Write-Verbose "Couldn't find MAVEN_HOME, downloading and installing it ..."
+Write-Verbose "Downloading from: $distributionUrl"
+Write-Verbose "Downloading to: $TMP_DOWNLOAD_DIR/$distributionUrlName"
+
+$webclient = New-Object System.Net.WebClient
+if ($env:MVNW_USERNAME -and $env:MVNW_PASSWORD) {
+  $webclient.Credentials = New-Object System.Net.NetworkCredential($env:MVNW_USERNAME, $env:MVNW_PASSWORD)
+}
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$webclient.DownloadFile($distributionUrl, "$TMP_DOWNLOAD_DIR/$distributionUrlName") | Out-Null
+
+# If specified, validate the SHA-256 sum of the Maven distribution zip file
+$distributionSha256Sum = (Get-Content -Raw "$scriptDir/.mvn/wrapper/maven-wrapper.properties" | ConvertFrom-StringData).distributionSha256Sum
+if ($distributionSha256Sum) {
+  if ($USE_MVND) {
+    Write-Error "Checksum validation is not supported for maven-mvnd. `nPlease disable validation by removing 'distributionSha256Sum' from your maven-wrapper.properties."
+  }
+  Import-Module $PSHOME\Modules\Microsoft.PowerShell.Utility -Function Get-FileHash
+  if ((Get-FileHash "$TMP_DOWNLOAD_DIR/$distributionUrlName" -Algorithm SHA256).Hash.ToLower() -ne $distributionSha256Sum) {
+    Write-Error "Error: Failed to validate Maven distribution SHA-256, your Maven distribution might be compromised. If you updated your Maven version, you need to update the specified distributionSha256Sum property."
+  }
+}
+
+# unzip and move
+Expand-Archive "$TMP_DOWNLOAD_DIR/$distributionUrlName" -DestinationPath "$TMP_DOWNLOAD_DIR" | Out-Null
+
+# Find the actual extracted directory name (handles snapshots where filename != directory name)
+$actualDistributionDir = ""
+
+# First try the expected directory name (for regular distributions)
+$expectedPath = Join-Path "$TMP_DOWNLOAD_DIR" "$distributionUrlNameMain"
+$expectedMvnPath = Join-Path "$expectedPath" "bin/$MVN_CMD"
+if ((Test-Path -Path $expectedPath -PathType Container) -and (Test-Path -Path $expectedMvnPath -PathType Leaf)) {
+  $actualDistributionDir = $distributionUrlNameMain
+}
+
+# If not found, search for any directory with the Maven executable (for snapshots)
+if (!$actualDistributionDir) {
+  Get-ChildItem -Path "$TMP_DOWNLOAD_DIR" -Directory | ForEach-Object {
+    $testPath = Join-Path $_.FullName "bin/$MVN_CMD"
+    if (Test-Path -Path $testPath -PathType Leaf) {
+      $actualDistributionDir = $_.Name
+    }
+  }
+}
+
+if (!$actualDistributionDir) {
+  Write-Error "Could not find Maven distribution directory in extracted archive"
+}
+
+Write-Verbose "Found extracted Maven distribution directory: $actualDistributionDir"
+Rename-Item -Path "$TMP_DOWNLOAD_DIR/$actualDistributionDir" -NewName $MAVEN_HOME_NAME | Out-Null
+try {
+  Move-Item -Path "$TMP_DOWNLOAD_DIR/$MAVEN_HOME_NAME" -Destination $MAVEN_HOME_PARENT | Out-Null
+} catch {
+  if (! (Test-Path -Path "$MAVEN_HOME" -PathType Container)) {
+    Write-Error "fail to move MAVEN_HOME"
+  }
+} finally {
+  try { Remove-Item $TMP_DOWNLOAD_DIR -Recurse -Force | Out-Null }
+  catch { Write-Warning "Cannot remove $TMP_DOWNLOAD_DIR" }
+}
+
+Write-Output "MVN_CMD=$MAVEN_HOME/bin/$MVN_CMD"
+</file>
+
+<file path="juegotodo/pom.xml">
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.1.3</version>
+		<relativePath/> <!-- lookup parent from repository -->
+	</parent>
+	<groupId>com.juego-todo</groupId>
+	<artifactId>juegotodo</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>juegotodo</name>
+	<description>Backend API REST para Juegotodo</description>
+	<properties>
+		<java.version>21</java.version>
+	</properties>
+	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>3.0.0</version>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>0.12.6</version>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<optional>true</optional>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>
+</file>
+
+<file path="juegotodo/README.md">
+# Juegotodo backend
+
+API REST para el catálogo de videojuegos. Usa Spring Boot, PostgreSQL, JPA, JWT, roles `USER` y `ADMIN`, y OpenAPI/Swagger.
+
+## Ejecutar en local
+
+Requisitos: JDK 21 y PowerShell, macOS/Linux o una terminal compatible con Maven Wrapper.
+
+1. Copia `.env.example` a `.env` y reemplaza las variables. Usa una base de datos de desarrollo.
+2. Define `JWT_SECRET` con un valor aleatorio de al menos 32 bytes. No uses el ejemplo como secreto real.
+3. Desde esta carpeta ejecuta `./mvnw spring-boot:run` (Windows PowerShell: `./mvnw.cmd spring-boot:run`).
+4. El backend usa `http://localhost:8080`. Swagger está en `/swagger-ui.html` y OpenAPI en `/v3/api-docs`.
+
+La base se configura con `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`. El proyecto crea o actualiza las tablas y carga las 55 fichas del catálogo inicial si la tabla de productos está vacía. Las credenciales solo pertenecen al backend y no deben subirse a GitHub.
+
+## Crear el primer administrador
+
+El registro público siempre asigna `USER`; el frontend no puede elegir un rol. Después de registrar la cuenta que administrará el catálogo, un responsable debe promoverla en Neon SQL Editor:
+
+```sql
+UPDATE usuarios
+SET rol = 'ADMIN'
+WHERE correo = lower('correo-del-administrador@ejemplo.cl');
+```
+
+Luego cierra e inicia sesión para recibir un JWT con el rol actualizado. Nunca uses una contraseña administrativa fija en el frontend.
+
+## Despliegue en Render y Neon
+
+Selecciona como raíz de Render la carpeta que contiene este `pom.xml` y `Dockerfile`, y crea un servicio Docker. El Dockerfile usa Java 21, igual que Maven.
+
+Configura en Render `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (único y aleatorio), `CORS_ORIGINS` (origen exacto del frontend, sin `/` al final), `AUTH_REFRESH_COOKIE_SECURE=true` y `AUTH_REFRESH_COOKIE_SAME_SITE=None`. Render entrega `PORT` automáticamente. Mantén las claves en Environment, nunca en el repositorio.
+
+Para desarrollo local, `CORS_ORIGINS=http://localhost:5173` y la cookie `Lax`/no segura son los valores por defecto. Para una publicación web entre dominios, la cookie debe usar `SameSite=None` y `Secure`.
+
+## Autenticación
+
+Login y registro devuelven un JWT de acceso de 15 minutos y guardan el refresh JWT en una cookie `HttpOnly`. El backend guarda el hash del identificador de la sesión, rota el refresh token y permite revocarlo al cerrar sesión. El frontend conserva el token de acceso en memoria y renueva la sesión después de recargar.
+
+Las lecturas de catálogo son públicas. Crear, editar o borrar productos y categorías requiere `ADMIN`. Favoritos requiere autenticación y siempre se asocia a la cuenta del token. El usuario registrado no puede consultar ni modificar los favoritos de otra cuenta.
+</file>
+
+</files>
