@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.juego_todo.dto.AuthSession;
+import com.juego_todo.dto.RegistroAdminRequest;
 import com.juego_todo.dto.UsuarioAdminRequestDTO;
 import com.juego_todo.dto.authResponseDTO;
 import com.juego_todo.dto.loginRequestDTO;
@@ -34,6 +35,8 @@ import com.juego_todo.service.usuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -123,6 +126,19 @@ public class usuarioController {
         return respuestaConCookie(usuarioService.registrarUsuario(dto), HttpStatus.CREATED);
     }
 
+    @PostMapping("/validar-clave-admin")
+    @Operation(summary = "Valida la clave de configuración de administradores.")
+    public ResponseEntity<Void> validarClaveAdmin(@Valid @RequestBody ClaveAdminRequest dto) {
+        usuarioService.validarClaveAdmin(dto.claveMaestra());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/registro-admin")
+    @Operation(summary = "Crea una cuenta ADMIN con la clave de configuración.")
+    public ResponseEntity<usuarioDTO> registrarAdmin(@Valid @RequestBody RegistroAdminRequest dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrarAdmin(dto));
+    }
+
     @PostMapping("/login")
     @Operation(summary = "Inicia sesión y devuelve un JWT de acceso.")
     public ResponseEntity<authResponseDTO> login(@Valid @RequestBody loginRequestDTO credenciales) {
@@ -187,5 +203,8 @@ public class usuarioController {
         if (!permitido) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El origen no puede renovar esta sesión");
         }
+    }
+
+    public record ClaveAdminRequest(@NotBlank @Size(max = 256) String claveMaestra) {
     }
 }

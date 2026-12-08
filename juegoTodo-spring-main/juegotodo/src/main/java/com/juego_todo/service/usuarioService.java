@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.juego_todo.dto.AuthSession;
+import com.juego_todo.dto.RegistroAdminRequest;
 import com.juego_todo.dto.UsuarioAdminRequestDTO;
 import com.juego_todo.dto.authResponseDTO;
 import com.juego_todo.dto.loginRequestDTO;
@@ -40,6 +42,9 @@ public class usuarioService {
     private final refreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+
+    @Value("${admin.setup.key}")
+    private String claveAdmin;
 
     public usuarioService(
             usuarioRepository usuarioRepository,
@@ -70,18 +75,39 @@ public class usuarioService {
     }
 
     public AuthSession registrarUsuario(registroRequestDTO dto) {
-        String correo = normalizarCorreo(dto.getCorreo());
+        return crearSesion(guardarUsuarioNuevo(dto.getNombreUsuario(), dto.getCorreo(), dto.getContrasena(), "USER"));
+    }
+
+    public void validarClaveAdmin(String clave) {
+        if (claveAdmin.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "El registro de administradores está deshabilitado");
+        }
+        if (!MessageDigest.isEqual(claveAdmin.getBytes(StandardCharsets.UTF_8), clave.getBytes(StandardCharsets.UTF_8))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Clave maestra incorrecta");
+        }
+    }
+
+    public usuarioDTO registrarAdmin(RegistroAdminRequest dto) {
+        validarClaveAdmin(dto.claveMaestra());
+        if (dto.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña no puede superar 72 bytes");
+        }
+        return convertirADTO(guardarUsuarioNuevo(dto.nombre(), dto.correo(), dto.password(), "ADMIN"));
+    }
+
+    private usuario guardarUsuarioNuevo(String nombre, String correoIngresado, String contrasena, String rol) {
+        String correo = normalizarCorreo(correoIngresado);
         if (usuarioRepository.existsByCorreoIgnoreCase(correo)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo ya está registrado");
         }
 
         usuario user = new usuario();
-        user.setNombreUsuario(dto.getNombreUsuario().trim());
+        user.setNombreUsuario(nombre.trim());
         user.setCorreo(correo);
-        user.setContrasena(passwordEncoder.encode(dto.getContrasena()));
-        user.setRol("USER");
+        user.setContrasena(passwordEncoder.encode(contrasena));
+        user.setRol(rol);
 
-        return crearSesion(usuarioRepository.save(user));
+        return usuarioRepository.save(user);
     }
 
     public AuthSession login(loginRequestDTO credenciales) {
@@ -134,18 +160,8 @@ public class usuarioService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña debe tener al menos 6 caracteres");
         }
 
-        String correo = normalizarCorreo(dto.getCorreo());
-        if (usuarioRepository.existsByCorreoIgnoreCase(correo)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo ya está registrado");
-        }
-
-        usuario user = new usuario();
-        user.setNombreUsuario(dto.getNombreUsuario().trim());
-        user.setCorreo(correo);
-        user.setContrasena(passwordEncoder.encode(dto.getContrasena()));
-        user.setRol(validarRol(dto.getRol()));
-
-        return convertirADTO(usuarioRepository.save(user));
+        return convertirADTO(guardarUsuarioNuevo(
+                dto.getNombreUsuario(), dto.getCorreo(), dto.getContrasena(), validarRol(dto.getRol())));
     }
 
     public usuarioDTO actualizarUsuario(Long id, UsuarioAdminRequestDTO dto, String correoAdminActual) {

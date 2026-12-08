@@ -16,6 +16,8 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: ADMIN_SETUP_KEY
+        sync: false
       - key: CORS_ORIGINS
         value: https://juegotodo-catalogo-web-20261125.onrender.com
       - key: AUTH_REFRESH_COOKIE_SECURE

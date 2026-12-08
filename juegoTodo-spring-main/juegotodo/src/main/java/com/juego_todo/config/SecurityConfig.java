@@ -61,6 +61,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/health", "/api/health/**").permitAll()
                 .requestMatchers("/api/usuarios/registro", "/api/usuarios/login", "/api/usuarios/renovar", "/api/usuarios/logout").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/usuarios/validar-clave-admin", "/api/usuarios/registro-admin", "/api/contacto").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/contacto").hasRole("ADMIN")
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/productos/**", "/api/categorias/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/productos/**", "/api/categorias/**").hasRole("ADMIN")
