@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Container } from 'react-bootstrap';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import AuthForm from '../components/organisms/AuthForm';
 import '../styles/login.css';
@@ -59,6 +59,14 @@ function Login() {
         onSubmit={handleSubmit}
         onToggleModo={handleToggleModo}
       />
+      <div className="text-center mt-3">
+        <Link
+          to="/registro-admin"
+          style={{ color: '#3afff8', fontSize: '0.85rem', textDecoration: 'underline', opacity: 0.8 }}
+        >
+          ¿Eres administrador? Crear cuenta admin
+        </Link>
+      </div>
     </Container>
   );
 }

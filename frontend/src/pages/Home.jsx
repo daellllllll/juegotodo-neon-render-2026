@@ -1,24 +1,51 @@
-import React from 'react';
-import { Container } from 'react-bootstrap';
-import Text from '../components/atoms/Text';
+import { Link } from 'react-router-dom';
 import NovedadesCarousel from '../components/organisms/NovedadesCarousel';
 import FeaturedOffersSection from '../components/organisms/FeaturedOffersSection';
 import '../styles/home.css';
 
-function Home() {
+export default function Home() {
   return (
-    <main>
-      <Text variant="div" className="titulo-seccion">
-        NOVEDADES
-      </Text>
-
+    <main className="home-page">
+      {/* 1. Novedades arriba */}
+      <h2 className="novedades-title">NOVEDADES</h2>
       <NovedadesCarousel />
 
-      <Container>
-        <FeaturedOffersSection />
-      </Container>
+      <section className="jt-spotlight-section" aria-label="Lanzamiento destacado">
+        <div className="jt-spotlight-header">
+          <span className="jt-spotlight-kicker">ESTRENO DESTACADO</span>
+        </div>
+
+        <div className="jt-spotlight-card">
+          <div
+            className="jt-spotlight-video"
+            style={{ position: 'relative', width: '100%', paddingBottom: '56.25%', height: 0 }}
+          >
+            <iframe
+              src="https://www.youtube.com/embed/QdBZY2fkU-0"
+              title="Tráiler Oficial Grand Theft Auto VI"
+              style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+
+          <div className="jt-spotlight-info">
+            <span className="jt-spotlight-badge">TRÁILER OFICIAL</span>
+            <h2 className="jt-spotlight-title">
+              Grand Theft Auto <span>VI</span>
+            </h2>
+            <p className="jt-spotlight-desc">
+              Regresa a Vice City en el mundo abierto más grande de Rockstar Games. Mira el avance y compara precios apenas se habilite la reserva.
+            </p>
+            <Link to="/productos" className="jt-spotlight-btn">
+              VER EN EL CATÁLOGO
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Ofertas al final */}
+      <FeaturedOffersSection />
     </main>
   );
 }
-
-export default Home;

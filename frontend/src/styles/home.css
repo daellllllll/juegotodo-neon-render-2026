@@ -1,3 +1,20 @@
+.novedades-header {
+  max-width: 100%;
+  text-align: center;
+  margin: 0;
+  padding: 0;
+}
+
+.novedades-title {
+  color: #3afff8;
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin: 1.75rem auto 1.25rem;
+}
+
 .carousel-container-neon {
   width: 95%;
   max-width: 1200px;
@@ -104,5 +121,110 @@
   .btn-ver-ofertas {
     width: 100%;
     text-align: center;
+  }
+}
+
+.jt-spotlight-section {
+  max-width: 960px;
+  margin: 2.5rem auto 3rem;
+  padding: 0 1rem;
+}
+
+.jt-spotlight-header {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.jt-spotlight-kicker {
+  color: #3afff8;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.jt-spotlight-card {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1.5rem;
+  align-items: center;
+  background: linear-gradient(145deg, #131518 0%, #0b0d0f 100%);
+  border: 1.5px solid #3afff8;
+  border-radius: 20px;
+  box-shadow: 0 0 22px rgba(58, 255, 248, 0.22);
+  padding: 1.35rem;
+}
+
+.jt-spotlight-video {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(58, 255, 248, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  background-color: #000000;
+}
+
+.jt-spotlight-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.jt-spotlight-badge {
+  display: inline-block;
+  background-color: rgba(58, 255, 248, 0.1);
+  color: #3afff8;
+  border: 1px solid rgba(58, 255, 248, 0.5);
+  border-radius: 999px;
+  padding: 0.22rem 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 0.65rem;
+}
+
+.jt-spotlight-title {
+  color: #ffffff;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 0.5rem;
+}
+
+.jt-spotlight-title span {
+  color: #3afff8;
+}
+
+.jt-spotlight-desc {
+  color: #b0b8c4;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin-bottom: 1.1rem;
+}
+
+.jt-spotlight-btn {
+  display: inline-block;
+  padding: 0.58rem 1.25rem;
+  background-color: rgba(11, 13, 15, 0.85);
+  color: #ffffff;
+  border: 1.5px solid #3afff8;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.jt-spotlight-btn:hover {
+  background-color: #3afff8;
+  color: #090d16;
+  box-shadow: 0 0 16px rgba(58, 255, 248, 0.55);
+}
+
+@media (max-width: 768px) {
+  .jt-spotlight-card {
+    grid-template-columns: 1fr;
+    padding: 1.15rem;
   }
 }
