@@ -22,28 +22,20 @@ export default function App() {
       <main className="flex-grow-1">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/productos" element={<Products />} />
           <Route path="/producto/:id" element={<ProductDetail />} />
           <Route path="/ofertas" element={<Ofertas />} />
           <Route path="/contacto" element={<Contacto />} />
           <Route path="/login" element={<Login />} />
           <Route path="/registro-admin" element={<RegistroAdmin />} />
-          <Route
-            path="/favoritos"
-            element={
-              <ProtectedRoute>
-                <Favoritos />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute requiredRole="ADMIN">
-                <Admin />
-              </ProtectedRoute>
-            }
-          />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/favoritos" element={<Favoritos />} />
+          </Route>
+          <Route element={<ProtectedRoute role="ADMIN" />}>
+            <Route path="/admin" element={<Admin />} />
+          </Route>
         </Routes>
       </main>
       <Footer />
