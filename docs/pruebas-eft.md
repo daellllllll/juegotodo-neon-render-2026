@@ -15,3 +15,10 @@ La cobertura de estos dos formularios y `ContactForm` fue de 81,42 % en líneas,
 ## Backend
 
 En `juegoTodo-spring-main/juegotodo`, ejecuta `./mvnw.cmd verify` en Windows. En macOS o Linux usa `./mvnw verify`. Las siete pruebas pasaron con Spring Boot y H2 en memoria. Incluyen el registro y login del admin, el rechazo de una clave incorrecta, el guardado de un mensaje y el acceso exclusivo de administradores a las consultas.
+
+
+## Evidencia de Ejecución
+
+![Ejecución de pruebas unitarias](evidencias/pruebas-terminal.png)
+
+![Reporte de cobertura](evidencias/cobertura-html.png)
