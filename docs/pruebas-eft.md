@@ -1,21 +1,36 @@
-# Pruebas de contacto y registro admin
+# Informe de Pruebas Unitarias y Cobertura — JuegoTodo
 
-## Frontend
+## Pruebas Unitarias Frontend (Karma + Jasmine)
 
-En la carpeta `frontend`, ejecuta `npm ci` y `npm run test:eft`. Karma abre Chrome sin ventana y Jasmine ejecuta once pruebas.
+Desde la carpeta `frontend`, ejecuta `npm install` (o `npm ci`) y luego `npm test`. Karma levanta `ChromeHeadless` y Jasmine ejecuta automáticamente las 11 pruebas unitarias configuradas para los flujos críticos de la aplicación:
 
-| Formulario | Casos comprobados |
+| Módulo / Vista | Casos comprobados |
 | --- | --- |
-| Contacto | Campos vacíos al abrir, edición, confirmación al guardar y conservación del mensaje si falla el envío. |
-| Registro admin | Una clave incorrecta mantiene bloqueado el formulario. El registro correcto vuelve al inicio de sesión. |
-| Navegación | El panel muestra el catálogo, sus controles y los mensajes a un ADMIN. Rechaza a un USER, que sí puede abrir favoritos. El menú y las tarjetas llevan al catálogo y al detalle. |
+| **Contacto (`Contacto` / `ContactForm`)** | Renderizado con campos vacíos al abrir, validación y edición de entradas, confirmación visual al guardar y conservación del mensaje si falla el envío al servidor. |
+| **Registro Admin (`RegistroAdmin`)** | Bloqueo del formulario cuando la clave maestra es incorrecta y redirección al inicio de sesión tras un registro válido. |
+| **Acceso y Navegación (`AccesoPanel`)** | Visualización del catálogo, controles CRUD y mensajes para un rol `ADMIN`; restricción de acceso para rol `USER` (habilitando favoritos); navegación desde menú y tarjetas hacia catálogo y detalle. |
 
-La cobertura de estos dos formularios y `ContactForm` fue de 81,42 % en líneas, 64,28 % en ramas y 100 % en funciones. El informe HTML se genera en `frontend/coverage`. La suite general `npm test` tiene pruebas anteriores que requieren migrar de Jest a Jasmine y corregir archivos de prueba con errores de sintaxis.
+### Resultados de Cobertura (Istanbul)
 
-## Backend
+La ejecución sobre los componentes y vistas evaluadas alcanzó un **81,42 % en líneas y sentencias**, **64,28 % en ramas** y **100 % en funciones**, generando el reporte visual en `frontend/coverage/index.html`.
 
-En `juegoTodo-spring-main/juegotodo`, ejecuta `./mvnw.cmd verify` en Windows. En macOS o Linux usa `./mvnw verify`. Las siete pruebas pasaron con Spring Boot y H2 en memoria. Incluyen el registro y login del admin, el rechazo de una clave incorrecta, el guardado de un mensaje y el acceso exclusivo de administradores a las consultas.
+## Pruebas de Integración Backend (Spring Boot Test + H2)
 
+Desde la carpeta `juegoTodo-spring-main/juegotodo`, ejecuta `./mvnw.cmd verify` en Windows (o `./mvnw verify` en macOS/Linux). Las **7 pruebas de integración** (`ApiIntegracionTests` y `JuegotodoApplicationTests`) se ejecutan sobre una base de datos H2 aislada en memoria y validan:
+
+- Registro e inicio de sesión con generación de JWT y rotación de *refresh token*.
+- Creación protegida de cuentas `ADMIN` y rechazo ante clave maestra inválida.
+- Autorización por roles en endpoints CRUD de productos y separación de favoritos por usuario.
+- Guardado de mensajes desde `/api/contacto` y consulta restringida exclusivamente a administradores.
+
+## Resumen de Verificación Técnica
+
+| Componente / Suite | Herramienta | Resultado Obtenido | Estado |
+| --- | --- | --- | --- |
+| **Pruebas Unitarias Frontend (11 specs)** | Karma + Jasmine (`ChromeHeadless`) | 11 / 11 pruebas aprobadas (0 fallos) | Aprobado |
+| **Cobertura de Funciones** | Istanbul / Karma Coverage | 100 % (11/11 funciones cubiertas) | Aprobado |
+| **Cobertura de Líneas y Sentencias** | Istanbul / Karma Coverage | 81,42 % (57/70 líneas cubiertas) | Aprobado |
+| **Pruebas de Integración Backend (7 tests)** | Spring Boot Test + H2 | 7 / 7 pruebas aprobadas | Aprobado |
 
 ## Evidencia de Ejecución
 

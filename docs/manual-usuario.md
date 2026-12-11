@@ -1,103 +1,81 @@
-# Manual de usuario de Juegotodo
+# Manual de Usuario — Plataforma Web JuegoTodo
 
 ## Introducción
 
-Juegotodo permite consultar un catálogo de videojuegos, revisar precios y ofertas, abrir el enlace de la tienda oficial y guardar favoritos en una cuenta personal. El manual está dirigido a visitantes, usuarios registrados y administradores del catálogo.
+**JuegoTodo** es una aplicación web que permite explorar un catálogo de videojuegos, comparar precios, revisar ofertas activas, acceder a los enlaces de compra oficial y guardar títulos favoritos en una cuenta personal. Este manual está dirigido a visitantes, usuarios registrados (`USER`) y administradores del catálogo (`ADMIN`).
 
 ## Requisitos
 
-- Un computador o teléfono con un navegador moderno y conexión a internet.
-- Para administrar el catálogo, una cuenta habilitada con rol `ADMIN`.
-- La aplicación web no requiere instalar un programa en el dispositivo.
+- Un computador o dispositivo móvil con un navegador web moderno y conexión a internet.
+- Para gestionar el catálogo y revisar consultas, una cuenta habilitada con rol `ADMIN`.
+- La aplicación web no requiere instalar software adicional en el equipo.
 
-## Acceso a Juegotodo
+## Acceso a JuegoTodo
 
-Abre la dirección web que entregue el equipo. En el inicio se muestran novedades y ofertas destacadas. La barra superior muestra el acceso a favoritos, la cuenta activa y el cierre de sesión. El menú lateral lleva al catálogo, ofertas, contacto y, para administradores, al panel de administración.
+Ingresa a la plataforma desde el navegador mediante la dirección web desplegada (`https://juegotodo-frontend-2026.onrender.com`) o en entorno local (`http://localhost:5173`).
 
-**Captura 1. Inicio de Juegotodo.** Debe mostrar la portada y el menú principal.
+En la página de inicio se presentan los lanzamientos destacados, ofertas y contenido multimedia. La barra superior muestra el contador de juegos guardados, el acceso a la cuenta activa y el cierre de sesión, mientras que el menú lateral despliega el acceso al catálogo completo, categorías rápidas, ofertas, contacto y, para administradores, el panel de gestión.
 
 ## Consultar el catálogo
 
-1. Abre **Catálogo completo** en el menú.
-2. Usa el campo de búsqueda para filtrar juegos por nombre.
-3. Selecciona una categoría para limitar los resultados.
-4. Cambia el orden para ver precios o nombres.
-5. Selecciona **Limpiar filtros** para volver al catálogo completo.
-6. Abre una tarjeta para revisar la descripción, precio, categoría y enlace oficial.
-
-**Captura 2. Catálogo con búsqueda y filtros.** Debe mostrar resultados cargados desde el backend.
-
-**Captura 3. Detalle de un videojuego.** Debe mostrar sus datos y el botón para visitar la tienda oficial.
+1. Abre **Catálogo completo** en el menú lateral.
+2. Utiliza la barra de búsqueda para filtrar videojuegos por nombre.
+3. Selecciona una categoría para acotar los resultados.
+4. Cambia el criterio de ordenamiento para organizar por precio o nombre.
+5. Presiona **Limpiar filtros** para restablecer el listado completo.
+6. Selecciona cualquier tarjeta para abrir su vista de detalle con descripción, categoría, precio y enlace a la tienda oficial.
 
 ## Crear una cuenta e iniciar sesión
 
-1. Selecciona **Iniciar sesión**.
-2. Para registrarte, cambia a **Crear cuenta** y completa nombre, correo y contraseña de al menos ocho caracteres.
-3. Envía el formulario. La cuenta nueva queda con rol `USER` y entra a Juegotodo.
-4. En otro acceso, inicia sesión con el mismo correo y contraseña.
-5. Al recargar la página, Juegotodo recupera la sesión mientras la cookie de renovación siga vigente.
-6. Selecciona **Cerrar sesión** para revocar la sesión actual.
+1. Selecciona **Iniciar sesión** en la barra superior.
+2. Para registrarte, cambia a la pestaña **Crear cuenta** e ingresa tu nombre de usuario, correo electrónico y una contraseña de al menos 8 caracteres.
+3. Envía el formulario; la cuenta nueva se crea automáticamente con rol `USER` e inicia sesión.
+4. En futuros ingresos, accede con el mismo correo y contraseña.
+5. Al recargar el navegador, JuegoTodo mantiene la sesión activa mientras la cookie de renovación siga vigente.
+6. Presiona **Cerrar sesión** para revocar el acceso actual de forma segura.
 
-La contraseña no se guarda en el navegador. El backend la almacena como hash BCrypt. El navegador guarda el refresh token en una cookie HttpOnly y el token de acceso solo permanece en memoria.
-
-**Captura 4. Registro de cuenta.** Debe mostrar los campos y el mensaje de cuenta creada.
-
-**Captura 5. Inicio de sesión.** Debe mostrar el nombre de la cuenta activa en la barra superior.
+Por seguridad, la contraseña nunca se almacena en el navegador: el servidor la cifra mediante **BCrypt**, guarda el *refresh token* en una cookie `HttpOnly` y mantiene el token de acceso únicamente en memoria.
 
 ## Guardar y quitar favoritos
 
-Solo una persona con sesión iniciada puede guardar favoritos.
+La lista personal de favoritos está disponible únicamente para usuarios con sesión iniciada:
 
-1. Abre el detalle de un juego.
+1. Abre la vista de detalle de cualquier videojuego.
 2. Selecciona **Agregar a favoritos**.
-3. Abre **Mis juegos favoritos** para ver la lista asociada a tu cuenta.
-4. Selecciona **Quitar** para eliminar un juego de la lista.
+3. Ingresa a **Juegos guardados** en la barra superior (o **Juegos favoritos** en el menú) para revisar tu lista.
+4. Presiona **Quitar** para eliminar un título de tu colección.
 
-Cada cuenta recibe únicamente sus propios favoritos. Si no hay sesión, el botón de favoritos lleva al inicio de sesión.
-
-**Captura 6. Favoritos de una cuenta.** Debe mostrar juegos guardados y la acción para quitarlos.
+Cada cuenta visualiza exclusivamente sus propios favoritos. Si un visitante sin sesión intenta acceder a esta sección, el sistema lo redirige al inicio de sesión.
 
 ## Revisar ofertas
 
-Abre **Ofertas** para ver los videojuegos que el equipo administrador marcó como oferta. Selecciona una tarjeta para revisar su detalle y visitar la tienda oficial.
-
-**Captura 7. Catálogo de ofertas.** Debe mostrar al menos una oferta cargada desde el backend.
+Selecciona **Ofertas** en el menú lateral para visualizar únicamente los videojuegos marcados en promoción por el equipo administrador. Al abrir cualquier tarjeta puedes revisar su precio rebajado y visitar la tienda oficial.
 
 ## Enviar un mensaje de contacto
 
-En **Contacto**, escribe tu nombre, correo y consulta. Selecciona **Enviar mensaje**. La confirmación aparece cuando el servidor guarda la consulta.
+Ingresa a **Contacto** desde el menú, completa tu nombre, correo electrónico y consulta, y presiona **Enviar mensaje**. El sistema valida los campos antes del envío y muestra una confirmación una vez que el servidor registra el mensaje.
 
 ## Administración del catálogo
 
-El panel `/admin` requiere una cuenta con rol `ADMIN`. En **Iniciar sesión**, selecciona **Crear cuenta admin**, ingresa la clave maestra del equipo y crea tu cuenta. Después inicia sesión con el correo y la contraseña que elegiste.
+El acceso a `/admin` está restringido a cuentas con rol `ADMIN`. Para habilitar una cuenta administradora, entra a **Iniciar sesión**, selecciona **Crear cuenta admin**, ingresa la clave maestra de configuración y registra tus credenciales; luego inicia sesión normalmente en `/login`.
 
-1. Inicia sesión con la cuenta administradora.
-2. Abre **Administrador** desde el menú.
-3. Selecciona **Agregar juego** para crear una ficha, o **Editar** en una fila existente.
-4. Completa el nombre, categoría, precio, descripción e imagen. Agrega el enlace a la tienda oficial si está disponible y marca la opción de oferta cuando corresponda.
-5. Guarda los cambios. Juegotodo vuelve a consultar el catálogo del servidor.
-6. Selecciona **Eliminar** y confirma para borrar un producto.
-7. En **Mensajes de contacto**, selecciona **Ver mensajes** para leer las consultas guardadas.
-8. Cierra sesión para salir del panel.
+1. Inicia sesión con una cuenta de rol `ADMIN`.
+2. Abre **Administrador** en el menú lateral.
+3. Selecciona **Agregar juego** para crear una ficha nueva, o **Editar** en la fila de un producto existente.
+4. Completa el nombre, categoría, precio, descripción e imagen. Opcionalmente, añade el enlace a la tienda oficial y marca la casilla de oferta si corresponde.
+5. Guarda los cambios para actualizar el catálogo en el servidor.
+6. Utiliza **Eliminar** y confirma la acción para dar de baja un videojuego.
+7. En la sección de **Mensajes de contacto**, revisa las consultas enviadas por los usuarios desde el portal público.
+8. Cierra sesión al finalizar las tareas de administración.
 
-La API también valida el rol `ADMIN`. Modificar la interfaz desde el navegador no otorga permisos de administración.
-
-**Captura 8. Panel administrativo.** Debe mostrar el catálogo, controles de edición y sesión ADMIN.
-
-**Captura 9. Formulario de producto.** Debe mostrar los campos para crear o editar una ficha.
-
-**Captura 10. Acceso denegado a un usuario USER.** Inicia sesión con una cuenta normal e intenta abrir `/admin`; debe verse el mensaje **Acceso denegado**.
+La autorización de administrador se valida tanto en el frontend como en cada endpoint del backend mediante JWT; intentar acceder a `/admin` con una cuenta `USER` muestra una pantalla de acceso denegado.
 
 ## Problemas comunes
 
 | Síntoma | Qué hacer |
 | --- | --- |
-| El catálogo no carga | Revisa la conexión a internet y vuelve a cargar la página. Si persiste, informa al equipo técnico. |
-| No puedes iniciar sesión | Comprueba el correo y la contraseña. Si olvidaste la contraseña, solicita ayuda al equipo; la aplicación aún no incluye recuperación automática. |
-| No puedes guardar favoritos | Inicia sesión y vuelve a intentarlo. |
-| El panel administrativo no aparece | Inicia sesión con una cuenta que tenga rol `ADMIN`. |
-| La sesión termina después de varios días | Inicia sesión otra vez; la cookie de renovación tiene una fecha de vencimiento. |
-
-## Evidencia de la guía
-
-Las capturas 1 a 10 deben obtenerse de la aplicación desplegada o ejecutada con el backend. No reemplaces las capturas por ilustraciones simuladas.
+| El catálogo no carga | Verifica tu conexión a internet y recarga la página (en despliegues gratuitos el servidor puede tardar unos segundos en iniciar tras inactividad). |
+| No puedes iniciar sesión | Revisa que el correo y la contraseña estén bien escritos. Si olvidaste la clave, solicita asistencia al equipo administrador. |
+| No puedes guardar favoritos | Inicia sesión con tu cuenta antes de agregar juegos a tu lista. |
+| El panel administrativo no aparece | Verifica que hayas iniciado sesión con una cuenta que tenga rol `ADMIN`. |
+| La sesión se cierra tras varios días | Vuelve a iniciar sesión; la cookie de renovación tiene un tiempo de expiración configurado por seguridad. |
