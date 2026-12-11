@@ -75,3 +75,77 @@ El rol `USER` se asigna por defecto en el registro normal. El registro de admini
   "correo": "ana@ejemplo.cl",
   "contrasena": "una-clave-segura"
 }
+```
+
+**Inicio de sesión (Login):**
+
+```json
+{
+  "correo": "ana@ejemplo.cl",
+  "contrasena": "una-clave-segura"
+}
+```
+
+Para validar la clave de administrador, el cuerpo envía `claveMaestra`. Para crear la cuenta administradora, se envían `nombre`, `correo` y `password`, verificando el backend la clave en ambas solicitudes.
+
+El formulario de contacto envía `nombre`, `email` y `mensaje`. La API valida el formato del correo y limita el mensaje a 2000 caracteres.
+
+**Crear producto (`POST /api/productos`):**
+
+```json
+{
+  "idCategoria": 1,
+  "nombre": "Juego de ejemplo",
+  "precio": 19990,
+  "descripcion": "Descripción del videojuego",
+  "oferta": false,
+  "imagenUrl": "[https://ejemplo.cl/imagen.jpg](https://ejemplo.cl/imagen.jpg)",
+  "linkTiendaOficial": "[https://ejemplo.cl/tienda](https://ejemplo.cl/tienda)"
+}
+```
+
+**Agregar favorito (`POST /api/favoritos`):**
+
+```json
+{
+  "idProducto": 1
+}
+```
+
+Las listas vacías responden `200` con un arreglo vacío (`[]`). El backend valida campos requeridos, formato de correo, longitud mínima de contraseña y precio no negativo.
+
+## Manejo de errores HTTP
+
+| Código | Significado |
+| --- | --- |
+| `400` | JSON o campos inválidos. Las validaciones incluyen un mapa `campos` con el detalle. |
+| `401` | No hay sesión válida o las credenciales no coinciden. |
+| `403` | La sesión existe, pero el rol del usuario no permite la operación. |
+| `404` | No se encontró el producto, usuario o categoría solicitado. |
+| `409` | El correo ya está registrado, el producto ya es favorito o existe un conflicto de integridad. |
+| `415` | El cuerpo de la petición debe enviarse como `application/json`. |
+| `500` | Error interno; la respuesta oculta trazas técnicas del servidor. |
+
+## Flujo de comunicación entre frontend y backend
+
+1. React obtiene productos y categorías mediante solicitudes `GET` públicas a través de su cliente HTTP centralizado.
+2. El registro o inicio de sesión envía correo y contraseña por HTTPS; Spring verifica el hash BCrypt y genera el token JWT de acceso.
+3. El backend retorna el token de acceso en JSON y el *refresh token* como cookie `HttpOnly`, `Secure` en producción y `SameSite=None` al operar entre dominios distintos.
+4. React mantiene el token de acceso en memoria y lo adjunta como cabecera `Authorization: Bearer <token>` en cada acción protegida, enviando la cookie con `credentials: include`.
+5. Al recargar la página o expirar el JWT, React solicita `/api/usuarios/renovar`; el backend valida el *refresh token*, revoca el anterior y emite uno nuevo.
+6. Al cerrar sesión, React llama a `/api/usuarios/logout`; el backend revoca la sesión en base de datos y elimina la cookie.
+7. El backend valida los roles (`USER` / `ADMIN`) y la propiedad de los favoritos en cada petición; ocultar controles en React no reemplaza la seguridad del servidor.
+
+## Configuración por entorno
+
+El backend requiere las variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` y `ADMIN_SETUP_KEY`, configuradas en el entorno de Render. `CORS_ORIGINS` debe contener el origen exacto del frontend sin barra diagonal al final. El frontend únicamente requiere `VITE_API_URL` y nunca almacena credenciales de base de datos.
+
+## Pruebas de integración
+
+`ApiIntegracionTests` utiliza una base de datos H2 aislada en memoria para ejecutarse sin depender de credenciales externas. Cubre el registro sin elevación de privilegios, autorización `ADMIN` para gestión de productos, respuestas `201` con cabecera `Location`, rotación e invalidación de *refresh tokens* y aislamiento de favoritos por usuario. `JuegotodoApplicationTests` valida el arranque del contexto bajo el perfil `test`.
+
+Para ejecutar la suite completa desde la raíz del backend (`juegoTodo-spring-main/juegotodo`):
+
+```bash
+./mvnw.cmd verify
+```
