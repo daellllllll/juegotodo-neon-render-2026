@@ -17,7 +17,10 @@ function AuthForm({
       </Text>
 
       {mensaje.texto && (
-        <div className={`login-alert ${mensaje.tipo === 'error' ? 'login-alert-error' : 'login-alert-exito'}`}>
+        <div
+          role="alert"
+          className={`login-alert ${mensaje.tipo === 'error' ? 'login-alert-error' : 'login-alert-exito'}`}
+        >
           {mensaje.texto}
         </div>
       )}
@@ -25,12 +28,14 @@ function AuthForm({
       <form onSubmit={onSubmit} className="d-flex flex-column gap-3">
         {esRegistro && (
           <div>
-            <Text variant="label" className="login-label">
+            <label htmlFor="auth-usuario" className="login-label">
               Nombre de Usuario
-            </Text>
+            </label>
             <Input
+              id="auth-usuario"
               type="text"
               name="usuario"
+              autoComplete="username"
               placeholder="Ej: crist"
               value={formulario.usuario}
               onChange={onChange}
@@ -40,12 +45,14 @@ function AuthForm({
         )}
 
         <div>
-          <Text variant="label" className="login-label">
+          <label htmlFor="auth-email" className="login-label">
             Correo Electrónico
-          </Text>
+          </label>
           <Input
+            id="auth-email"
             type="email"
             name="email"
+            autoComplete="email"
             placeholder="tucorreo@ejemplo.com"
             value={formulario.email}
             onChange={onChange}
@@ -54,19 +61,26 @@ function AuthForm({
         </div>
 
         <div>
-          <Text variant="label" className="login-label">
+          <label htmlFor="auth-password" className="login-label">
             Contraseña
-          </Text>
+          </label>
           <Input
+            id="auth-password"
             type="password"
             name="password"
+            autoComplete={esRegistro ? 'new-password' : 'current-password'}
             placeholder="••••••••"
             value={formulario.password}
             onChange={onChange}
-              minLength={esRegistro ? 8 : undefined}
-              maxLength={72}
+            minLength={esRegistro ? 8 : undefined}
+            maxLength={72}
             required
           />
+          {esRegistro && (
+            <small className="d-block mt-1" style={{ color: '#aaaaaa', fontSize: '0.8rem' }}>
+              Sugerencia: mínimo 8 caracteres (máximo 72).
+            </small>
+          )}
         </div>
 
         <button

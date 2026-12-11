@@ -32,14 +32,39 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMensaje({ texto: '', tipo: '' });
+
+    const usuarioLimpio = formulario.usuario.trim();
+    const correoLimpio = formulario.email.trim();
+    const correoValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio);
+
+    if (esRegistro && usuarioLimpio.length < 3) {
+      setMensaje({ texto: 'El nombre de usuario debe tener al menos 3 caracteres.', tipo: 'error' });
+      return;
+    }
+
+    if (!correoLimpio || !correoValido) {
+      setMensaje({ texto: 'Ingresa un correo electrónico válido (ej: usuario@dominio.com).', tipo: 'error' });
+      return;
+    }
+
+    if (!formulario.password || (esRegistro && formulario.password.length < 8)) {
+      setMensaje({
+        texto: esRegistro
+          ? 'La contraseña debe tener al menos 8 caracteres.'
+          : 'Debes ingresar tu contraseña.',
+        tipo: 'error'
+      });
+      return;
+    }
+
     try {
       const usuario = esRegistro
         ? await registrar({
-            nombreUsuario: formulario.usuario.trim(),
-            correo: formulario.email.trim(),
+            nombreUsuario: usuarioLimpio,
+            correo: correoLimpio,
             contrasena: formulario.password,
           })
-        : await login(formulario.email.trim(), formulario.password);
+        : await login(correoLimpio, formulario.password);
       setMensaje({ texto: `Sesión iniciada para ${usuario.nombreUsuario}.`, tipo: 'exito' });
       window.setTimeout(() => {
         navigate(location.state?.from?.pathname || '/', { replace: true });

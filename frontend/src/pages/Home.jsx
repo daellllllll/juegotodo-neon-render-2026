@@ -5,7 +5,7 @@ import '../styles/home.css';
 
 export default function Home() {
   return (
-    <main className="home-page">
+    <div className="home-page">
       {/* 1. Novedades arriba */}
       <h2 className="novedades-title">NOVEDADES</h2>
       <NovedadesCarousel />
@@ -15,7 +15,7 @@ export default function Home() {
           <span className="jt-spotlight-kicker">ESTRENO DESTACADO</span>
         </div>
 
-        <div className="jt-spotlight-card">
+        <article className="jt-spotlight-card">
           <div
             className="jt-spotlight-video"
             style={{ position: 'relative', width: '100%', paddingBottom: '56.25%', height: 0 }}
@@ -41,13 +41,13 @@ export default function Home() {
               VER EN EL CATÁLOGO
             </Link>
           </div>
-        </div>
+        </article>
       </section>
 
       {/* 3. Ofertas al final */}
       <div style={{ maxWidth: '1140px', margin: '0 auto 2rem', padding: '0 1.5rem' }}>
         <FeaturedOffersSection />
       </div>
-    </main>
+    </div>
   );
 }

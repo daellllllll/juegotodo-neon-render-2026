@@ -28,6 +28,7 @@ function LoginForm({
 
       {mensaje.texto && (
         <div
+          role="alert"
           style={{
             padding: '12px',
             borderRadius: '10px',
@@ -46,12 +47,18 @@ function LoginForm({
       <form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
         {esRegistro && (
           <div>
-            <label className="form-label" style={{ color: '#3afff8', fontSize: '0.9rem', fontWeight: 'bold' }}>
+            <label
+              htmlFor="login-usuario"
+              className="form-label"
+              style={{ color: '#3afff8', fontSize: '0.9rem', fontWeight: 'bold' }}
+            >
               Nombre de Usuario
             </label>
             <input
+              id="login-usuario"
               type="text"
               name="usuario"
+              autoComplete="username"
               className="form-control bg-dark text-white p-3"
               style={{ border: '1px solid #3afff8', borderRadius: '10px' }}
               placeholder="Ej: crist"
@@ -63,12 +70,18 @@ function LoginForm({
         )}
 
         <div>
-          <label className="form-label" style={{ color: '#3afff8', fontSize: '0.9rem', fontWeight: 'bold' }}>
+          <label
+            htmlFor="login-email"
+            className="form-label"
+            style={{ color: '#3afff8', fontSize: '0.9rem', fontWeight: 'bold' }}
+          >
             {esRegistro ? 'Correo Electrónico' : 'Correo o Nombre de Usuario'}
           </label>
           <input
+            id="login-email"
             type={esRegistro ? 'email' : 'text'}
             name="email"
+            autoComplete={esRegistro ? 'email' : 'username'}
             className="form-control bg-dark text-white p-3"
             style={{ border: '1px solid #3afff8', borderRadius: '10px' }}
             placeholder={esRegistro ? 'tucorreo@ejemplo.com' : 'Ingresa tu usuario o correo'}
@@ -79,12 +92,19 @@ function LoginForm({
         </div>
 
         <div>
-          <label className="form-label" style={{ color: '#3afff8', fontSize: '0.9rem', fontWeight: 'bold' }}>
+          <label
+            htmlFor="login-password"
+            className="form-label"
+            style={{ color: '#3afff8', fontSize: '0.9rem', fontWeight: 'bold' }}
+          >
             Contraseña
           </label>
           <input
+            id="login-password"
             type="password"
             name="password"
+            autoComplete={esRegistro ? 'new-password' : 'current-password'}
+            minLength={6}
             className="form-control bg-dark text-white p-3"
             style={{ border: '1px solid #3afff8', borderRadius: '10px' }}
             placeholder="••••••••"
@@ -92,6 +112,11 @@ function LoginForm({
             onChange={handleChange}
             required
           />
+          {esRegistro && (
+            <small className="d-block mt-1" style={{ color: '#aaaaaa', fontSize: '0.8rem' }}>
+              Sugerencia: usa al menos 6 caracteres combinando letras y números.
+            </small>
+          )}
         </div>
 
         <button

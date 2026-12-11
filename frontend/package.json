@@ -8,9 +8,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "karma start karma.conf.cjs --single-run",
-    "test:eft": "karma start karma.eft.conf.cjs --single-run",
-    "test:watch": "karma start"
+    "test": "karma start karma.eft.conf.cjs --single-run",
+    "test:eft": "karma start karma.eft.conf.cjs --single-run"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",

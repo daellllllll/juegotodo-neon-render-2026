@@ -57,16 +57,16 @@ function NavBar() {
 
         <div className="header-col-centro">
           <Link to="/">
-            <img 
-              src="/img/logopag.png" 
-              alt="Logo Juegotodo" 
+            <img
+              src="/img/logopag.png"
+              alt="Logo Juegotodo"
               className="logo-header-central"
-              onError={(e) => { e.target.style.display = 'none'; }} 
+              onError={(e) => { e.target.style.display = 'none'; }}
             />
           </Link>
         </div>
 
-        <div className="header-col-der">
+        <nav className="header-col-der" aria-label="Accesos de usuario">
           <Link to="/favoritos" className="btn-sesion-neon" title="Mis Favoritos">
             JUEGOS GUARDADOS: {cantidadFavs}
           </Link>
@@ -85,7 +85,7 @@ function NavBar() {
               INICIAR SESION
             </Link>
           ) : null}
-        </div>
+        </nav>
       </header>
 
       <Offcanvas
@@ -104,24 +104,26 @@ function NavBar() {
           </Offcanvas.Title>
         </Offcanvas.Header>
 
-        <Offcanvas.Body className="d-flex flex-column gap-2 pt-4">
-          <Link to="/" onClick={cerrarMenu} className="item-menu-lateral">INICIO</Link>
-          <Link to="/products" onClick={cerrarMenu} className="item-menu-lateral">CATALOGO COMPLETO</Link>
-          <Link to="/favoritos" onClick={cerrarMenu} className="item-menu-lateral">JUEGOS FAVORITOS ({cantidadFavs})</Link>
-          <Link to="/ofertas" onClick={cerrarMenu} className="item-menu-lateral">OFERTAS</Link>
-          <Link to="/contacto" onClick={cerrarMenu} className="item-menu-lateral">CONTACTO</Link>
-          {isAdmin && <Link to="/admin" onClick={cerrarMenu} className="item-menu-lateral">ADMINISTRADOR</Link>}
+        <Offcanvas.Body className="pt-4">
+          <nav className="d-flex flex-column gap-2" aria-label="Navegación principal">
+            <Link to="/" onClick={cerrarMenu} className="item-menu-lateral">INICIO</Link>
+            <Link to="/products" onClick={cerrarMenu} className="item-menu-lateral">CATALOGO COMPLETO</Link>
+            <Link to="/favoritos" onClick={cerrarMenu} className="item-menu-lateral">JUEGOS FAVORITOS ({cantidadFavs})</Link>
+            <Link to="/ofertas" onClick={cerrarMenu} className="item-menu-lateral">OFERTAS</Link>
+            <Link to="/contacto" onClick={cerrarMenu} className="item-menu-lateral">CONTACTO</Link>
+            {isAdmin && <Link to="/admin" onClick={cerrarMenu} className="item-menu-lateral">ADMINISTRADOR</Link>}
 
-          <hr className="offcanvas-divider" />
+            <hr className="offcanvas-divider" />
 
-          <div className="offcanvas-subtitle">
-            CATEGORIAS RAPIDAS
-          </div>
-          <Link to="/products?categoria=ACCION" onClick={cerrarMenu} className="item-menu-lateral sub">Accion</Link>
-          <Link to="/products?categoria=DEPORTE" onClick={cerrarMenu} className="item-menu-lateral sub">Deporte</Link>
-          <Link to="/products?categoria=HISTORIA" onClick={cerrarMenu} className="item-menu-lateral sub">Historia</Link>
-          <Link to="/products?categoria=SHOOTERS" onClick={cerrarMenu} className="item-menu-lateral sub">Shooters</Link>
-          <Link to="/products?categoria=MULTIJUGADOR" onClick={cerrarMenu} className="item-menu-lateral sub">Multijugador</Link>
+            <div className="offcanvas-subtitle">
+              CATEGORIAS RAPIDAS
+            </div>
+            <Link to="/products?categoria=ACCION" onClick={cerrarMenu} className="item-menu-lateral sub">Accion</Link>
+            <Link to="/products?categoria=DEPORTE" onClick={cerrarMenu} className="item-menu-lateral sub">Deporte</Link>
+            <Link to="/products?categoria=HISTORIA" onClick={cerrarMenu} className="item-menu-lateral sub">Historia</Link>
+            <Link to="/products?categoria=SHOOTERS" onClick={cerrarMenu} className="item-menu-lateral sub">Shooters</Link>
+            <Link to="/products?categoria=MULTIJUGADOR" onClick={cerrarMenu} className="item-menu-lateral sub">Multijugador</Link>
+          </nav>
         </Offcanvas.Body>
       </Offcanvas>
     </>
